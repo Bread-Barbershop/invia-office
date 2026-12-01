@@ -230,7 +230,13 @@ function agentCards() {
             : message.payload.text) ||
           ''
         : '';
-      const details = activity
+      const details = events
+        .filter(
+          e =>
+            own.includes(e) ||
+            (e.type === 'task.assigned' &&
+              (e.payload?.to === a.id || e.payload?.to === 'all'))
+        )
         .filter(e => e.payload?.message || e.payload?.summary || e.payload?.text || e.payload?.note)
         .slice(-10)
         .reverse()
