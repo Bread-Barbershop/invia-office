@@ -29,6 +29,14 @@ export const roomConfig = {
       owner: '',
       avatar: './assets/dots.webp',
     },
+    {
+      id: 'hanmuncheol',
+      name: '한문철',
+      role: '분석·리포트',
+      kind: 'claude',
+      owner: '',
+      avatar: '',
+    },
   ],
 
   // 피클 카드에서 고를 수 있는 상태. 앞의 두 개가 기본(대기/작업 중)입니다.

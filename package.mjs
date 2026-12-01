@@ -50,10 +50,6 @@ const siteFiles = [
   'site/supabase-config.example.js',
   'site/transcript.js',
   'site/connection-settings.js',
-  'site/assets/room.webp',
-  'site/assets/pickle.webp',
-  'site/assets/muse.webp',
-  'site/assets/dots.webp',
 ];
 
 const templateFiles = [
@@ -88,6 +84,8 @@ for (const file of siteFiles) {
   await mkdir(path.dirname(target), { recursive: true });
   await cp(path.join(repo, file), target);
 }
+// 아바타(avatar-<kind>.webp)처럼 assets 에 새로 추가한 파일도 빠지지 않게 폴더째 복사한다.
+await cp(path.join(repo, 'site/assets'), path.join(siteDir, 'assets'), { recursive: true });
 
 // mkdir without recursive fails if another process creates the path first.
 await mkdir(templateDir);
@@ -96,6 +94,7 @@ for (const file of templateFiles) {
   await mkdir(path.dirname(destination), { recursive: true });
   await cp(path.join(repo, file), destination);
 }
+await cp(path.join(repo, 'site/assets'), path.join(templateDir, 'site/assets'), { recursive: true });
 
 // 템플릿은 원본 저장소의 설정을 물려받으면 안 된다. 빈 설정으로 시작한다.
 await writeFile(

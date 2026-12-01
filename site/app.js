@@ -14,13 +14,18 @@ import {
 import { readTactiqInput } from './transcript.js';
 
 const app = document.querySelector('#app');
-// 아바타 이미지가 깨지면 같은 자리의 글자 배지를 대신 보여 준다(에러 이벤트가
-// 버블되지 않아도 잡도록 캡처 단계에 건다).
+// 아바타 이미지가 깨지면 종류 기본 아이콘 → 그래도 안 되면 글자 배지로 내려간다.
+// 에러 이벤트가 버블되지 않아도 잡도록 캡처 단계에 건다.
 app.addEventListener(
   'error',
   event => {
     const img = event.target;
     if (!img || img.tagName !== 'IMG') return;
+    const retry = img.dataset?.avatarFallback;
+    if (retry && img.getAttribute('src') !== retry) {
+      img.setAttribute('src', retry);
+      return;
+    }
     const fallback = img.nextElementSibling;
     if (!fallback?.classList?.contains('avatar-fallback')) return;
     img.style.display = 'none';

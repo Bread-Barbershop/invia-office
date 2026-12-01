@@ -2181,3 +2181,11 @@ h2 {
   background: #e3f1f4;
   color: #1f5d6b;
 }
+
+/* 에이전트 아바타는 동그랗게 */
+.agent-top img,
+.agent-top .avatar-fallback,
+.seat img,
+.seat .avatar-fallback {
+  border-radius: 50%;
+}

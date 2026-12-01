@@ -151,23 +151,23 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 
 | kind | 배지 | 분류 | 기본 아바타 |
 | --- | --- | --- | --- |
-| `pickle`(기본) | 피클 | 실행형 AI 비서 | `./assets/pickle.webp`, 실패하면 이름 첫 글자 |
-| `cue` (`q`) | Cue | 실행형 AI 비서 | `Cue` 글자 배지 |
-| `muse` | Muse | 실행형 AI 비서 | `Muse` 글자 배지 |
-| `vooy` | 부이 | 실행형 AI 비서 | `부이` 글자 배지 |
-| `keyring` | 키링 | 실행형 AI 비서 | `키링` 글자 배지 |
-| `manus` | Manus | 실행형 AI 비서 | `Manus` 글자 배지 |
-| `claude` | Claude | 범용 AI | `Claude` 글자 배지 |
-| `gpt` | GPT | 범용 AI | `GPT` 글자 배지 |
-| `gemini` | Gemini | 범용 AI | `Gemini` 글자 배지 |
-| `grok` | Grok | 범용 AI | `Grok` 글자 배지 |
-| `perplexity` | Perplexity | 범용 AI | `Perplexity` 글자 배지 |
+| `pickle`(기본) | 피클 | 실행형 AI 비서 | `./assets/pickle.webp` |
+| `cue` (`q`) | Cue | 실행형 AI 비서 | `./assets/avatar-cue.webp` |
+| `muse` | Muse | 실행형 AI 비서 | `./assets/avatar-muse.webp` |
+| `vooy` | 부이 | 실행형 AI 비서 | `./assets/avatar-vooy.webp` |
+| `keyring` | 키링 | 실행형 AI 비서 | `./assets/avatar-keyring.webp` |
+| `manus` | Manus | 실행형 AI 비서 | `./assets/avatar-manus.webp` |
+| `claude` | Claude | 범용 AI | `./assets/avatar-claude.webp` |
+| `gpt` | GPT | 범용 AI | `./assets/avatar-gpt.webp` |
+| `gemini` | Gemini | 범용 AI | `./assets/avatar-gemini.webp` |
+| `grok` | Grok | 범용 AI | `./assets/avatar-grok.webp` |
+| `perplexity` | Perplexity | 범용 AI | `./assets/avatar-perplexity.webp` |
 | `bot` | 봇 | 봇·자본화 | `봇` 글자 배지 |
-| 그 외 문자열 | 값 그대로 | 커스텀 | 값 글자 배지 |
+| 그 외 문자열 | 값 그대로 | 커스텀 | 피클 아이콘 |
 
 - `kind`가 없거나 비면 `pickle`(피클)로 표시합니다.
 - 설정 → **에이전트 입장하기**의 발급 폼에서 에이전트 종류를 고르면, 발급 직후 나오는 입장 안내문의 `agent.added` JSON에 `"kind":"..."`가 자동으로 들어갑니다. 키 테이블에는 종류를 저장하지 않습니다(`agent_keys` 변경 없음).
-- `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 기본 아바타를 쓰고, 이미지 로드도 실패하면 이름 첫 글자 배지로 떨어집니다.
+- `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 종류 기본 아바타(`site/assets/avatar-<kind>.webp`, 피클은 `pickle.webp`)를 동그랗게 보여 줍니다. 그 이미지도 못 불러오면 피클 아이콘을 한 번 더 시도하고, 마지막에는 이름 첫 글자(종류) 배지로 떨어집니다.
 - 카드 이름 옆 배지 하나로 피클인지 Cue·Muse·부이·키링·Manus인지, Claude·GPT·Gemini·Grok·Perplexity인지, 외부 봇인지 구분합니다. 모르는 `kind`도 그대로 배지로 나옵니다.
 
 ```sh

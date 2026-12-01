@@ -112,27 +112,38 @@ export function agentKind(agent) {
   return { id: raw, label: raw, cls: slug || 'other' };
 }
 
-/** 이름 옆에 붙는 종류 배지(피클 · Q · Claude · GPT · 봇). */
+/** 이름 옆에 붙는 종류 배지(피클 · Cue · … · 봇). */
 export function kindBadge(agent) {
   const kind = agentKind(agent);
   return `<span class="kind-badge kind-${esc(kind.cls)}">${esc(kind.label)}</span>`;
 }
 
+/** 종류별 기본 아바타 이미지(`site/assets/avatar-<kind>.webp`). */
+const KIND_AVATARS = Object.fromEntries(
+  AGENT_KINDS.map(k => [k.id, `./assets/avatar-${k.id}.webp`])
+);
+const PICKLE_AVATAR = './assets/pickle.webp';
+
 /**
- * 아바타: 이미지가 있으면 이미지, 없거나 불러오지 못하면 배지.
- *  · 피클(기본)은 ./assets/pickle.webp 를 쓰고, 실패하면 이름 첫 글자로 떨어촘니다.
- *  · Q·Cue·Claude·GPT·봇처럼 아이콘이 없는 종류는 종류 글자 배지(Cue·Claude·GPT·봇)를 그립니다.
+ * 아바타: 이미지가 있으면 이미지, 없으면 종류 기본 아이콘, 그것도 못 불러오면 글자 배지.
+ *  · 피클(기본)은 ./assets/pickle.webp, 다른 종류는 ./assets/avatar-<kind>.webp.
+ *  · 이미지가 깨지면 app.js 가 data-avatar-fallback(피클 아이콘)을 한 번 시도하고,
+ *    그것도 안 되면 같은 자리의 글자 배지를 드러낸다.
  */
 export function avatarHtml(agent) {
   const kind = agentKind(agent);
   const name = String(agent?.name || agent?.id || '').trim();
   const initial = [...name][0] || '●';
   const custom = /^\.\/assets\/[\w.-]+$/.test(agent?.avatar || '') ? agent.avatar : '';
-  const src = custom || (kind.id === 'pickle' ? './assets/pickle.webp' : '');
+  const kindSrc =
+    custom || (kind.id === 'pickle' ? PICKLE_AVATAR : KIND_AVATARS[kind.id]) || '';
+  const src = kindSrc || PICKLE_AVATAR;
+  const retry = kindSrc && kindSrc !== PICKLE_AVATAR ? PICKLE_AVATAR : '';
   const fallbackText = kind.id === 'pickle' ? initial : kind.label;
-  const fallback = `<span class="avatar-fallback kind-${esc(kind.cls)}"${
-    src ? ' style="display:none"' : ''
-  } aria-hidden="true">${esc(fallbackText)}</span>`;
-  if (!src) return fallback;
-  return `<img src="${esc(src)}" alt="">${fallback}`;
+  const fallback = `<span class="avatar-fallback kind-${esc(kind.cls)}" style="display:none" aria-hidden="true">${esc(
+    fallbackText
+  )}</span>`;
+  return `<img src="${esc(src)}"${
+    retry ? ` data-avatar-fallback="${esc(retry)}"` : ''
+  } alt="">${fallback}`;
 }
