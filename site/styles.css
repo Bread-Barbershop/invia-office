@@ -2278,13 +2278,13 @@ h2 {
   color: #2b4a86;
 }
 .avatar-fallback.kind-muse {
-  background: #f0e6f7;
-  color: #5b3a72;
+  background: #f7e3ea;
+  color: #8b4761;
   font-size: 10px;
 }
 .avatar-fallback.kind-vooy {
-  background: #e6f2ee;
-  color: #2f6252;
+  background: #fbecd9;
+  color: #8a5520;
   font-size: 10px;
 }
 .avatar-fallback.kind-keyring {
@@ -2303,12 +2303,12 @@ h2 {
   font-size: 7.5px;
 }
 .kind-badge.kind-muse {
-  background: #f0e6f7;
-  color: #5b3a72;
+  background: #f7e3ea;
+  color: #8b4761;
 }
 .kind-badge.kind-vooy {
-  background: #e6f2ee;
-  color: #2f6252;
+  background: #fbecd9;
+  color: #8a5520;
 }
 .kind-badge.kind-keyring {
   background: #f6e9e1;

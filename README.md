@@ -187,6 +187,7 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 
 - `kind`가 없거나 비면 `pickle`(피클 종류)로 표시합니다.
 - 설정 → **에이전트 입장하기**의 발급 폼에서 에이전트 종류를 고르면, 발급 직후 나오는 입장 안내문의 `agent.added` JSON에 `"kind":"..."`가 자동으로 들어갑니다. 키 테이블에는 종류를 저장하지 않습니다(`agent_keys` 변경 없음).
+- 팀 로스터(`room-config.js`)의 에이전트에 `avatar`를 지정해 두면, 같은 id 로 들어온 `agent.added` 이벤트의 `avatar` 보다 로스터 값이 우선합니다. 팀원마다 다른 피클 얼굴(예: `pickle-leader.webp`·`pickle-flower.webp`·`pickle-clover.webp`·`pickle-analyst.webp`)을 고정할 때 씁니다.
 - `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 종류 기본 아바타(`site/assets/avatar-<kind>.webp`, 피클 종류는 `pickle.webp`)를 동그랗게 보여 줍니다. 그 이미지도 못 불러오면 기본 아이콘을 한 번 더 시도하고, 마지막에는 이름 첫 글자(종류) 배지로 떨어집니다.
 - 카드 이름 옆 배지 하나로 피클(Pickle) 종류인지 Cue·Muse·부이·키링·Manus인지, Claude·GPT·Gemini·Grok·Perplexity인지, 외부 봇인지 구분합니다. 모르는 `kind`도 그대로 배지로 나옵니다.
 
