@@ -84,7 +84,13 @@ const agent = target =>
     owner: '',
     avatar: '',
   };
-const nameOf = target => agent(target).name;
+const UUIDISH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** 화면에 쓸 이름. 좌석에 없는 UUID 는 '알 수 없는 피클'로 줄인다. */
+const nameOf = target => {
+  const found = agents().find(a => a.id === target);
+  if (found) return found.name;
+  return UUIDISH.test(String(target || '')) ? '알 수 없는 피클' : String(target ?? '');
+};
 const avatar = a =>
   /^\.\/assets\/[\w.-]+$/.test(a?.avatar || '')
     ? `<img src="${esc(a.avatar)}" alt="">`
@@ -157,7 +163,9 @@ function agentCards() {
           e.actorId === a.id ||
           (e.type === 'agent.added' && e.payload?.id === a.id)
       );
-      const last = own.at(-1);
+      // 입장(agent.added) 자체는 '활동'으로 세지 않는다. 상태·지시·완료만 최근 활동이 된다.
+      const activity = own.filter(e => e.type !== 'agent.added' && e.type !== 'agent.removed');
+      const last = activity.at(-1);
       const statusEvent = own.filter(e => e.type === 'agent.status').at(-1);
       const message = own
         .filter(e => ['agent.message', 'agent.status', 'task.completed', 'task.assigned'].includes(e.type))
@@ -173,6 +181,8 @@ function agentCards() {
         : '';
       return {
         ...a,
+        role: a.role || '',
+        owner: a.owner && a.owner !== a.name ? a.owner : '',
         status: statusEvent?.payload?.status || '대기',
         lastAt: last?.createdAt || '',
         lastText: String(text || '').replace(/\s+/g, ' ').trim(),
