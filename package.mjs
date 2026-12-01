@@ -146,7 +146,6 @@ export const roomConfig = {
   agents: [
     // { id: 'pickle', name: '피클', role: '총괄', owner: '', avatar: './assets/pickle.webp' },
   ],
-  statuses: ['대기', '작업 중', '막힘', '완료'],
   metricSources: [
     { id: 'vercel', label: 'Vercel' },
     { id: 'github', label: 'GitHub' },

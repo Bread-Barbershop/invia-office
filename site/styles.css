@@ -354,7 +354,7 @@ footer {
 .loading {
   padding: 30px;
 }
-@media (max-width: 680px) {
+@media (max-width: 640px) {
   nav {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -698,18 +698,19 @@ h2 {
   }
 }
 
-/* 2) 폰 (680px 이하) ----------------------------------------- */
-@media (max-width: 680px) {
-  /* 헤더: 제목은 한 줄 고정, 상태 문구는 아래 줄로 내려 폭을 다 쓴다 */
+/* 2) 폰 (640px 이하) ----------------------------------------- */
+@media (max-width: 640px) {
+  /* 헤더: 제목과 ☰ 버튼을 한 줄에 두고, 연결 문구는 설정 화면에서 보여 준다 */
   header {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 4px 8px;
+    gap: 8px;
     padding-top: 10px;
     padding-bottom: 10px;
   }
   .brand {
     flex: 1 1 auto;
+    overflow: hidden;
   }
   .brand b {
     font-size: clamp(20px, 5.4vw, 26px);
@@ -721,26 +722,55 @@ h2 {
     height: 28px;
   }
   .top-right {
-    flex: 1 1 100%;
-    justify-content: flex-start;
+    flex: 0 0 auto;
     flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
   }
-  .top-right span {
-    text-align: left;
+  .top-right .conn {
+    display: none;
+  }
+  .top-right .nav-current {
+    display: inline-block;
     font-size: 11.5px;
-    line-height: 1.45;
+    font-weight: 650;
+    line-height: 1.3;
+    color: #52663c;
+    background: var(--sage);
+    border-radius: 20px;
+    padding: 3px 9px;
+    white-space: nowrap;
+  }
+  .nav-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font-size: 18px;
+    line-height: 1;
+    border-radius: 10px;
+  }
+  .nav-toggle[aria-expanded='true'] {
+    background: var(--sage);
+    border-color: #d7dfc0;
   }
 
-  /* 탭바: 4칸 한 줄 → 2×2 로 바꿔 글자가 잘리지 않게 */
+  /* 탭바: 폰에서는 ☰ 로 열고 닫는 2열 메뉴로 바꾼다 */
   nav {
+    display: none;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    padding: 6px 3%;
+    gap: 6px;
+    padding: 8px 4%;
+  }
+  nav.open {
+    display: grid;
   }
   nav button {
-    min-height: 40px;
+    min-height: 42px;
     padding: 8px 6px;
-    font-size: 13px;
+    font-size: 13.5px;
     line-height: 1.25;
   }
 
@@ -1012,6 +1042,19 @@ h2 {
   border: 1px solid var(--line);
   border-radius: 14px;
   min-width: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.agent-card:hover {
+  border-color: #c3cfa8;
+  box-shadow: 0 6px 16px rgba(75, 96, 59, 0.09);
+}
+.agent-card:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
 }
 .agent-top {
   display: flex;
@@ -1081,61 +1124,77 @@ h2 {
   border-radius: 8px;
   padding: 7px 9px;
 }
-.agent-foot {
+.agent-last {
   margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.agent-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.agent-actions button,
-.agent-actions select {
-  min-height: 34px;
-  font-size: 12.5px;
-  padding: 5px 9px;
-}
-.agent-status-form {
-  display: flex;
-  gap: 6px;
-  flex: 1 1 0;
-  min-width: 0;
-}
-.agent-status-form select {
-  margin-top: 0;
-  min-width: 76px;
-  flex: 1 1 auto;
-}
-.agent-status-form button {
-  margin-top: 0;
-  flex: none;
-}
-.agent-actions [data-task-to] {
-  flex: none;
+  font-size: 11.5px;
+  color: var(--sub);
 }
 
 /* 지시 ------------------------------------------------------ */
 .task-panel {
   margin-top: 16px;
 }
-.task-form-row {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
+#task-form .grow {
+  display: block;
   margin-top: 10px;
 }
-.task-form-row label {
-  margin-top: 0;
+#task-form textarea {
+  width: 100%;
 }
-.task-form-row .grow {
-  flex: 1 1 auto;
-  min-width: 0;
+.task-hint {
+  margin: 8px 0 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sub);
 }
-.task-form-row select {
-  min-width: 160px;
+.task-hint code {
+  font-size: 11.5px;
+}
+
+/* @멘션 목록 (입력칸 아래에 떠오르는 피클 목록) ---------------- */
+.mention-pop {
+  position: fixed;
+  z-index: 60;
+  max-height: 260px;
+  overflow: auto;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(45, 52, 33, 0.18);
+}
+.mention-pop[hidden] {
+  display: none;
+}
+.mention-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.mention-item b {
+  font-weight: 650;
+  color: var(--ink);
+}
+.mention-item small {
+  font-size: 11.5px;
+  color: var(--sub);
+}
+.mention-item code {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--sub);
+}
+.mention-item.active,
+.mention-item:hover {
+  background: var(--sage);
 }
 .task-list {
   list-style: none;
@@ -1274,12 +1333,19 @@ h2 {
 }
 
 /* 반응형 ---------------------------------------------------- */
+/* 태블릿·폴드 펼침: 카드 2열(2×2) */
 @media (max-width: 1024px) {
   .agents {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-width: 680px) {
+/* PC 웹: 카드 4열 한 줄 */
+@media (min-width: 1025px) {
+  .agents {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  }
+}
+@media (max-width: 640px) {
   .dash-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -1289,13 +1355,6 @@ h2 {
   }
   .agents {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .task-form-row {
-    flex-direction: column;
-    gap: 4px;
-  }
-  .task-form-row select {
-    width: 100%;
   }
   .feed-type {
     width: 58px;
@@ -2033,7 +2092,7 @@ h2 {
 .report-empty .empty {
   margin: 0;
 }
-@media (max-width: 680px) {
+@media (max-width: 640px) {
   .report-card {
     padding: 14px;
   }
@@ -2193,4 +2252,245 @@ h2 {
 .seat img,
 .seat .avatar-fallback {
   border-radius: 50%;
+}
+
+/* ============================================================
+   헤더 ☰ 메뉴 · 모바일 액션 버튼 정돈
+   ============================================================ */
+
+/* 넓은 화면에서는 햄버거와 현재 탭 배지를 숨기고 가로 탭바를 그대로 쓴다. */
+@media (min-width: 641px) {
+  .nav-toggle,
+  .nav-current {
+    display: none;
+  }
+}
+
+/* 태블릿(641~1024px): 탭이 잘리지 않게 두 줄까지 접히도록 */
+@media (min-width: 641px) and (max-width: 1024px) {
+  nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  nav button {
+    flex: 0 1 auto;
+  }
+  .entry-actions {
+    gap: 6px;
+  }
+}
+
+/* 폰(≤640px): 설정·관리 액션은 3등분 한 줄로, 넘치는 글자는 버튼 안에서만 줄바꿈 */
+@media (max-width: 640px) {
+  .entry-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .entry-actions button {
+    width: 100%;
+    min-width: 0;
+    padding: 9px 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: center;
+    /* 낱말 중간에서 끊지 않고 띄어쓰기에서만 두 줄이 되게 한다 */
+    word-break: keep-all;
+    overflow-wrap: normal;
+  }
+  .key-actions,
+  .row-actions {
+    gap: 6px;
+  }
+  .key-actions button,
+  .row-actions button {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+  .panel h2 {
+    font-size: 17px;
+  }
+  .task-panel h2 {
+    font-size: 17px;
+  }
+  #task-form textarea {
+    min-height: 88px;
+  }
+  .mention-pop {
+    max-height: 220px;
+  }
+  .mention-item {
+    padding: 11px 10px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 400px) {
+  .entry-actions button {
+    font-size: 11.5px;
+    padding: 8px 3px;
+  }
+  .brand b {
+    font-size: 19px;
+  }
+}
+
+/* ============================================================
+   피클 상세 모달 (카드 클릭) — 긴 메시지·최근 활동 전문
+   ============================================================ */
+.agent-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(38, 42, 32, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.agent-modal-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(86vh, 720px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 20px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 24px 48px rgba(35, 40, 28, 0.24);
+}
+.agent-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1;
+  border-radius: 10px;
+}
+.agent-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 40px;
+}
+.agent-modal-head img,
+.agent-modal-head .avatar-fallback {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #f5e8d0;
+}
+.agent-modal-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.agent-modal-title strong {
+  display: block;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.agent-modal-title small {
+  display: block;
+  font-size: 12px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.agent-modal-section h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #52663c;
+}
+.agent-modal-section h4 small {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.agent-modal-message {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #faf6ee;
+  border-radius: 10px;
+}
+.agent-modal-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 230px;
+  overflow: auto;
+}
+.agent-modal-feed li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.agent-modal-feed p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.agent-modal-feed small {
+  font-size: 11px;
+  color: var(--sub);
+}
+.agent-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 640px) {
+  .agent-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .agent-modal-card {
+    width: 100%;
+    max-height: 88vh;
+    padding: 18px 16px 14px;
+    border-radius: 18px 18px 0 0;
+  }
+  .agent-modal-feed {
+    max-height: none;
+  }
+  .agent-modal-actions button {
+    width: 100%;
+  }
+}
+
+/* 활동 유형 배지가 "상태 변/경"처럼 끊기지 않게 */
+.feed-type {
+  width: auto;
+  min-width: 68px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .feed-type {
+    min-width: 62px;
+  }
+}
+.agent-modal-feed .feed-type {
+  min-width: 62px;
 }

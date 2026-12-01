@@ -200,7 +200,7 @@ test('Supabase(다른 출처) 요청은 가로채지 않는다 — PASS-THROUGH'
   assert.equal(worker.fetched.length, 0, 'Service Worker 가 대신 요청을 보내면 안 된다');
 });
 
-test('POST(지시·상태 저장)는 캐시하지 않고 통과시킨다', async () => {
+test('POST(지시 등 쓰기)는 캐시하지 않고 통과시킨다', async () => {
   const worker = loadWorker(online('ok'));
   const { intercepted } = await hit(worker, '/rest', { method: 'POST', body: '{}' });
   assert.equal(intercepted, false);

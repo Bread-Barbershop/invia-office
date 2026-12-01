@@ -52,28 +52,64 @@ export function renderLockView({ config, mode = 'memory', error = '', notice = '
   </section>`;
 }
 
-function agentCard(a, statuses, openTask) {
+function agentCard(a, openTask) {
   const status = a.status || '대기';
-  return `<article class="agent-card" data-agent="${esc(a.id)}">
+  return `<article class="agent-card" data-agent="${esc(a.id)}" data-agent-open="${esc(
+    a.id
+  )}" tabindex="0" role="button" aria-label="${esc(a.name)} 상세 보기">
     <div class="agent-top">${avatar(a)}
       <div class="agent-name"><strong>${esc(a.name)}${kindBadge(a)}</strong><small>${esc([a.role, a.owner].filter(Boolean).join(' · '))}</small></div>
       <span class="status-pill ${statusClass(status)}">${esc(status)}</span>
     </div>
-    <p class="agent-message">${a.lastText ? esc(a.lastText) : '<span class="muted">아직 남긴 활동이 없습니다.</span>'}</p>
+    <p class="agent-message"${a.lastText ? ` title="${esc(a.lastText)}"` : ''}>${a.lastText ? esc(a.lastText) : '<span class="muted">아직 남긴 활동이 없습니다.</span>'}</p>
     ${openTask ? `<p class="agent-task"><span class="tag">지시</span> ${esc(openTask.text)}</p>` : ''}
-    <div class="agent-foot">
-      <small>최근 활동 ${a.lastAt ? esc(agoText(a.lastAt)) : '없음'}</small>
-      <div class="agent-actions">
-        <form class="agent-status-form" data-id="${esc(a.id)}">
-          <select name="status" aria-label="${esc(a.name)} 상태">${statuses
-            .map(s => `<option ${s === status ? 'selected' : ''}>${esc(s)}</option>`)
-            .join('')}</select>
-          <button type="submit">상태 저장</button>
-        </form>
-        <button type="button" data-task-to="${esc(a.id)}">지시하기</button>
+    <small class="agent-last">최근 활동 ${a.lastAt ? esc(agoText(a.lastAt)) : '없음'}</small>
+  </article>`;
+}
+
+/** 카드를 눌렀을 때 뜨는 상세 모달 — 긴 메시지·최근 활동을 자르지 않고 보여 준다. */
+export function renderAgentDetail(a, { openTask } = {}) {
+  if (!a) return '';
+  const status = a.status || '대기';
+  const activity = Array.isArray(a.activity) ? a.activity.slice(0, 10) : [];
+  return `<div class="agent-modal">
+    <div class="agent-modal-card" role="dialog" aria-modal="true" aria-labelledby="agent-modal-title">
+      <button type="button" class="agent-modal-close" aria-label="닫기">✕</button>
+      <div class="agent-modal-head">${avatar(a)}
+        <div class="agent-modal-title">
+          <strong id="agent-modal-title">${esc(a.name)}${kindBadge(a)}</strong>
+          <small>${esc([a.role, a.owner].filter(Boolean).join(' · ') || '역할 미지정')} · <code>${esc(
+            a.id
+          )}</code></small>
+        </div>
+        <span class="status-pill ${statusClass(status)}">${esc(status)}</span>
+      </div>
+      <section class="agent-modal-section">
+        <h4>최근 메시지</h4>
+        <p class="agent-modal-message">${a.lastText ? esc(a.lastText) : '<span class="muted">아직 남긴 활동이 없습니다.</span>'}</p>
+      </section>
+      ${openTask ? `<section class="agent-modal-section"><h4>진행 중인 지시</h4><p class="agent-modal-message">${esc(openTask.text)}</p></section>` : ''}
+      <section class="agent-modal-section">
+        <h4>최근 활동 <small>${activity.length}건 · 최근 활동 ${a.lastAt ? esc(agoText(a.lastAt)) : '없음'}</small></h4>
+        ${
+          activity.length
+            ? `<ul class="agent-modal-feed">${activity
+                .map(
+                  it => `<li><span class="feed-type">${esc(it.label || '기록')}</span><div><p>${esc(
+                    it.text || '—'
+                  )}</p><small>${esc(agoText(it.at))}${it.at ? ` · ${esc(dateText(it.at))}` : ''}</small></div></li>`
+                )
+                .join('')}</ul>`
+            : '<p class="empty">아직 남긴 활동이 없습니다.</p>'
+        }
+      </section>
+      <div class="agent-modal-actions">
+        <button type="button" class="primary" data-task-to="${esc(a.id)}" data-task-name="${esc(
+          a.name
+        )}">@${esc(a.name)} 지시하기</button>
       </div>
     </div>
-  </article>`;
+  </div>`;
 }
 
 function taskList(tasks) {
@@ -167,14 +203,10 @@ export function renderDashboardView({
   recent = [],
   counts = {},
 }) {
-  const statuses = config.statuses?.length ? config.statuses : ['대기', '작업 중'];
   const openByAgent = new Map();
-  for (const t of tasks) if (t.to !== 'all') openByAgent.set(t.to, t);
-  const agentOptions = agentList
-    .map(a => `<option value="${esc(a.id)}">${esc(a.name)}${a.role ? ` · ${esc(a.role)}` : ''}</option>`)
-    .join('');
+  for (const t of tasks) for (const id of t.targets || []) openByAgent.set(id, t);
   const cards = agentList.length
-    ? agentList.map(a => agentCard(a, statuses, openByAgent.get(a.id))).join('')
+    ? agentList.map(a => agentCard(a, openByAgent.get(a.id))).join('')
     : '<p class="empty">아직 입장한 피클이 없습니다. 설정 → 에이전트 입장하기에서 입장키를 발급해 피클을 연결하세요.</p>';
 
   return `<section class="dash">
@@ -185,24 +217,17 @@ export function renderDashboardView({
       <div><small>피클</small><b>${agentList.length}</b></div>
     </div>
 
-    <div class="subhead"><h2>피클 현황</h2><span>상태는 피클이 <code>agent.status</code>로 올립니다 · 필요하면 직접 바꿀 수 있습니다</span></div>
+    <div class="subhead"><h2>피클 현황</h2><span>상태는 피클이 <code>agent.status</code>로 직접 올립니다</span></div>
     <div class="agents">${cards}</div>
 
     <section class="panel task-panel">
       <h2>피클에게 지시하기</h2>
-      <p>남긴 지시는 <code>task.assigned</code> 이벤트로 저장되고, 대상 피클이 폴링에서 바로 읽습니다.</p>
+      <p>남긴 지시는 <code>task.assigned</code> 이벤트로 저장되고, 대상 피클이 폴링에서 바로 읽습니다. <code>@</code>를 입력하면 피클을 골라 멘션할 수 있습니다.</p>
       <form id="task-form">
-        <div class="task-form-row">
-          <label>대상
-            <select name="to">
-              <option value="all">전체 피클</option>
-              ${agentOptions}
-            </select>
-          </label>
-          <label class="grow">지시 내용
-            <textarea name="text" rows="3" required maxlength="2000" placeholder="예: 오늘 17시까지 네이버 블로그 원고 초안 올려줘"></textarea>
-          </label>
-        </div>
+        <label class="grow">지시 내용
+          <textarea name="text" rows="3" required maxlength="2000" placeholder="예: @이명박 오늘 17시까지 네이버 블로그 원고 초안 올려줘"></textarea>
+        </label>
+        <p class="task-hint"><code>@</code>로 대상 선택 · 멘션이 없거나 <code>@전체</code>면 전체 피클에게 갑니다 · 카드를 누르면 상세가 열리고 거기서 <code>@지시하기</code>로 이어집니다</p>
         <button class="primary">지시 남기기</button>
       </form>
     </section>

@@ -69,7 +69,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET') return; // 지시·상태 저장(POST/RPC)은 캐시 대상이 아니다.
+  if (request.method !== 'GET') return; // 지시 등 쓰기(POST/RPC)는 캐시 대상이 아니다.
 
   const url = new URL(request.url);
   // 다른 출처(Supabase API 등)는 손대지 않고 브라우저가 그대로 보내게 둔다 = PASS-THROUGH.

@@ -12,8 +12,8 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 | 영역 | 내용 |
 | --- | --- |
 | 입장 잠금 | 입장키가 없으면 데이터를 그리지 않고 잠금 화면만 보여 줍니다 |
-| 피클 현황 | 피클마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시 |
-| 피클에게 지시 | 대상(전체 또는 피클 하나)을 골라 지시를 남깁니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
+| 피클 현황 | 피클마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시. 카드를 누르면 상세 모달에서 긴 메시지·최근 활동 전문을 보고 `@피클 지시하기`로 바로 이어집니다 |
+| 피클에게 지시 | 입력칸에 `@`를 치면 피클 목록이 떠오르고, 고르면 `@이름` 이 들어갑니다. 멘션이 없거나 `@전체`면 전체 피클, 여러 명을 멘션하면 각 피클에게 같은 지시가 전달됩니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
 | 서비스·개발 관제 | 피클이 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
 | 관제 | 위 지표의 **추이 그래프** — 일별 방문자·페이지뷰, 월 사용액 게이지와 일별·항목별 비용, 초대장(`/i/...`) 링크 방문자 랭킹. `series`만 있으면 Threads·GitHub 등 어느 source든 같은 방식으로 그립니다 |
 | 리포트 | 한문철이 발행한 5종 분석 리포트(`report.published`) — 유형 배지·날짜·시각·작성자·핵심 요약·주요 수치를 카드로 보고, 전문 마크다운을 펼쳐 읽습니다. 같은 날짜·유형·시각의 재발행은 수정본으로 묶여 이전 버전도 고를 수 있습니다 |
@@ -31,7 +31,7 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 6. **GitHub Pages** — 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 설정합니다. `main`에 push하면 `.github/workflows/pages.yml`이 `site/`를 배포합니다. 주소는 `https://<계정>.github.io/<저장소>/`.
 7. **입장** — 주소를 열고 4단계에서 받은 입장키를 넣습니다. 설정 → 키 관리하기에서 팀원용 입장키를, 에이전트 입장하기에서 피클 키와 안내문을 발급합니다.
 
-`site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 피클 목록(기본 카드), 상태 목록, 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
+`site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 피클 목록(기본 카드), 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
 
 ### 홈 화면에 앱처럼 설치(PWA)
 
@@ -42,6 +42,16 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 - **데스크톱(Chrome·Edge)**: 주소창 오른쪽 설치 아이콘.
 
 `site/sw.js`는 **Network-First**라서, 대시보드를 고쳐 배포하면 새로 고칠 때 바로 최신 화면이 뜨고 캐시된 옛 화면이 남지 않습니다. 네트워크가 끊겼을 때만 마지막 화면을 보여 주고, Supabase 요청은 캐시하지 않고 그대로 통과시킵니다. 아이콘은 `python3 scripts/build-icons.py`로 다시 만들 수 있습니다(`pip install pillow`).
+
+### 화면 크기별 배치
+
+| 화면 | 헤더·메뉴 | 피클 카드 |
+| --- | --- | --- |
+| 폰 · 폴드 집힘 (`≤ 640px`) | 우측 상단 `☰` 로 탭 목록을 열고 닫음(현재 탭 이름 배지 표시). 연결 문구는 설정 화면에서 | 1열 |
+| 태블릿 · 폴드 펼침 (`641~1024px`) | 가로 탭바(필요하면 두 줄) | 2열 |
+| PC 웹 (`≥ 1025px`) | 가로 탭바 한 줄 | 4열 한 줄 |
+
+폰 폭에서는 설정의 `에이전트 입장하기`·`키 관리하기`·`대시보드 나가기`가 한 줄에 균등하게 서고, 피클 카드를 누르면 상세 모달이 아래에서 올라옵니다.
 
 ## 다른 사람 · 피클(에이전트) 참여시키기
 
@@ -131,7 +141,7 @@ GitHub Pages는 커스텀 도메인을 무료로 붙여 줍니다. 도메인 자
 | `agent.removed` | `id` | 카드 제거(키 회수 시 화면이 자동 기록) |
 | `agent.status` | `agentId`, `status`, `message`(선택) | 상태·최근 메시지 |
 | `agent.message` | `agentId`, `text` | 최근 메시지만 남기고 싶을 때 |
-| `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text` | 대시보드 지시 폼이 생성 |
+| `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text`, 여러 명이면 `group`·`targets[]` | 대시보드 지시 폼이 생성(여러 명은 피클별 한 건 + 같은 `group`) |
 | `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 피클이 기록 |
 | `metrics.updated` | `source`, `label`, `items[]`, `url`, `note`, `series[]`(`date`+숫자 필드), `seriesLabels`, `cost`(`used`·`limit`·`items[]`), `links[]`(`path`·`visits`·`pageviews`·`firstSeen`·`series[]`), `linkBase` | Vercel·Threads·GitHub 관제 카드와 관제 탭 추이 그래프 |
 | `report.published` | `report_date`(`YYYY-MM-DD`), `report_type`(`insights`·`reply`·`conversion`·`evening_audit`·`channel`), `slot_time`(`HH:MM`), `title`(선택), `summary`, `content_md`, `metrics_json`(선택), `created_by` | 리포트 탭 카드와 전문 |

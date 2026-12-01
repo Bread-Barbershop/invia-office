@@ -1,8 +1,8 @@
 import { agentGuideText, renderConnectionSettings } from './connection-settings.js';
-import { renderDashboardView, renderLockView } from './dashboard.js';
+import { renderAgentDetail, renderDashboardView, renderLockView } from './dashboard.js';
 import { renderMonitorView } from './monitor.js';
 import { collectReports, renderReportsView, reportAuthor, reportTypeLabel } from './reports.js';
-import { avatarHtml, dateText, esc, kindBadge } from './format.js';
+import { avatarHtml, dateText, esc, eventLabel, kindBadge } from './format.js';
 import { roomConfig as config } from './room-config.js';
 import {
   clearRoomKey,
@@ -56,6 +56,8 @@ let state = { mode: 'memory', user: null },
   events = [],
   selected = '',
   page = 'dash',
+  navOpen = false,
+  detailAgent = '',
   monitorRange = 30,
   recordTab = 'raw',
   // 리포트 탭: 날짜·유형 필터, 펼친 카드, 카드별로 고른 수정 버전.
@@ -228,6 +230,17 @@ function agentCards() {
             : message.payload.text) ||
           ''
         : '';
+      const details = activity
+        .filter(e => e.payload?.message || e.payload?.summary || e.payload?.text || e.payload?.note)
+        .slice(-10)
+        .reverse()
+        .map(e => ({
+          label: eventLabel(e.type),
+          text: String(
+            e.payload?.message || e.payload?.summary || e.payload?.text || e.payload?.note || ''
+          ).trim(),
+          at: e.createdAt,
+        }));
       return {
         ...a,
         role: a.role || '',
@@ -235,28 +248,52 @@ function agentCards() {
         status: statusEvent?.payload?.status || '대기',
         lastAt: last?.createdAt || '',
         lastText: String(text || '').replace(/\s+/g, ' ').trim(),
+        activity: details,
       };
     })
     .sort((a, b) => (order.get(a.id) ?? 99) - (order.get(b.id) ?? 99));
 }
 
-/** 열린 지시: task.assigned 중 같은 id 의 task.completed 가 없는 것 */
+/** 열린 지시: task.assigned 중 같은 id 의 task.completed 가 없는 것.
+ *  여러 피클에게 한 번에 보낸 지시는 피클별 이벤트(group 공유)로 저장되므로
+ *  화면에서는 하나로 묶어 대상 이름을 반점으로 잇는다. */
 function openTasks() {
   const done = new Set(
     allType('task.completed').map(e => e.payload?.taskId).filter(Boolean)
   );
-  return allType('task.assigned')
-    .filter(e => e.payload?.id && !done.has(e.payload.id))
-    .slice(-8)
-    .reverse()
-    .map(e => ({
-      id: e.payload.id,
-      to: e.payload.to || 'all',
-      target:
-        !e.payload.to || e.payload.to === 'all' ? '전체' : nameOf(e.payload.to),
-      text: String(e.payload.text || ''),
+  const order = [];
+  const groups = new Map();
+  for (const e of allType('task.assigned')) {
+    const p = e.payload || {};
+    if (!p.id || done.has(p.id)) continue;
+    const key = p.group || p.id;
+    const to = p.to || 'all';
+    const label = to === 'all' ? '전체' : nameOf(to);
+    const open = groups.get(key);
+    if (open) {
+      if (to !== 'all' && !open.targets.includes(to)) open.targets.push(to);
+      if (!open.labels.includes(label)) open.labels.push(label);
+      continue;
+    }
+    const item = {
+      id: p.id,
+      to,
+      targets: to === 'all' ? [] : [to],
+      labels: [label],
+      text: String(p.text || ''),
       createdAt: e.createdAt,
-    }));
+    };
+    groups.set(key, item);
+    order.push(item);
+  }
+  return order.slice(-8).reverse().map(item => ({
+    id: item.id,
+    to: item.to,
+    targets: item.targets,
+    target: item.labels.join(', '),
+    text: item.text,
+    createdAt: item.createdAt,
+  }));
 }
 
 /** 관제 카드: source 별 가장 최근 metrics.updated */
@@ -580,6 +617,155 @@ function renderSummaryView({
     }</section>`;
 }
 
+/* ------------------------------------------------- @멘션 자동완성 */
+
+/** 멘션 후보 — '전체'와 현재 연결된 피클. */
+function mentionCandidates() {
+  return [
+    { id: 'all', name: '전체', role: '모든 피클에게' },
+    ...agents().map(a => ({ id: a.id, name: a.name || a.id, role: a.role || '' })),
+  ];
+}
+
+let mentionState = { open: false, start: 0, end: 0, items: [], active: 0 };
+const taskField = () => document.querySelector('#task-form [name=text]');
+
+/** 지시 내용 입력칸에서 현재 커서가 속한 @토큰 찾기 */
+function mentionContext(field) {
+  const caret = field.selectionStart ?? field.value.length;
+  const before = field.value.slice(0, caret);
+  const m = /(^|[\s\n])@([^\s@]{0,40})$/.exec(before);
+  if (!m) return null;
+  return { start: caret - m[2].length - 1, end: caret, query: m[2] };
+}
+
+function mentionPopup() {
+  let pop = document.getElementById('mention-pop');
+  if (!pop) {
+    pop = document.createElement('div');
+    pop.id = 'mention-pop';
+    pop.className = 'mention-pop';
+    pop.setAttribute('role', 'listbox');
+    pop.hidden = true;
+    document.body.append(pop);
+    // 목록은 mousedown 으로 골라야 입력칸의 포커스와 커서가 유지된다.
+    pop.addEventListener('mousedown', event => {
+      const item = event.target.closest('[data-mention]');
+      if (!item) return;
+      event.preventDefault();
+      applyMention(Number(item.dataset.mention));
+    });
+  }
+  return pop;
+}
+
+function hideMention() {
+  mentionState = { ...mentionState, open: false };
+  const pop = document.getElementById('mention-pop');
+  if (pop) pop.hidden = true;
+}
+
+function positionMention() {
+  const field = taskField();
+  const pop = document.getElementById('mention-pop');
+  if (!field || !pop || pop.hidden) return;
+  const rect = field.getBoundingClientRect();
+  const width = Math.max(180, Math.min(rect.width, window.innerWidth - 16));
+  const height = Math.min(pop.offsetHeight || 0, 260);
+  const below = window.innerHeight - rect.bottom;
+  const top = below < height + 12 && rect.top > height + 12 ? rect.top - height - 6 : rect.bottom + 6;
+  pop.style.left = `${Math.round(Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)))}px`;
+  pop.style.top = `${Math.round(Math.max(8, top))}px`;
+  pop.style.width = `${Math.round(width)}px`;
+}
+
+function paintMention() {
+  const pop = mentionPopup();
+  if (!mentionState.open) {
+    pop.hidden = true;
+    return;
+  }
+  pop.innerHTML = mentionState.items
+    .map(
+      (c, i) =>
+        `<button type="button" role="option" aria-selected="${i === mentionState.active}" class="mention-item${i === mentionState.active ? ' active' : ''}" data-mention="${i}"><b>@${esc(c.name)}</b>${c.role ? `<small>${esc(c.role)}</small>` : ''}${c.id && c.id !== 'all' && c.id !== c.name ? `<code>${esc(c.id)}</code>` : ''}</button>`
+    )
+    .join('');
+  pop.hidden = false;
+  positionMention();
+}
+
+/** 입력칸의 현재 @토큰에 맞춰 목록을 다시 그린다. */
+function updateMention() {
+  const field = taskField();
+  if (!field) return hideMention();
+  const ctx = mentionContext(field);
+  if (!ctx) return hideMention();
+  const query = ctx.query.trim().toLowerCase();
+  const items = mentionCandidates().filter(
+    c =>
+      !query ||
+      c.name.toLowerCase().includes(query) ||
+      String(c.id).toLowerCase().includes(query)
+  );
+  if (!items.length) return hideMention();
+  const keep = mentionState.open ? mentionState.items[mentionState.active] : null;
+  const kept = keep ? items.findIndex(i => i.id === keep.id) : -1;
+  mentionState = { open: true, ...ctx, items, active: kept >= 0 ? kept : 0 };
+  paintMention();
+}
+
+/** 고른 피클을 @이름 으로 넣고 커서를 그 뒤로 옮긴다. */
+function applyMention(index) {
+  const field = taskField();
+  const choice = mentionState.items[index];
+  if (!field || !choice) return;
+  const insert = `@${choice.name} `;
+  const before = field.value.slice(0, mentionState.start);
+  const after = field.value.slice(mentionState.end);
+  field.value = before + insert + after;
+  const caret = before.length + insert.length;
+  field.focus();
+  field.setSelectionRange(caret, caret);
+  hideMention();
+}
+
+/** 카드·버튼으로 그 피클을 멘션해 입력칸으로 이동. */
+function focusTaskInput(name) {
+  const field = taskField();
+  if (!field) return;
+  const tag = name ? `@${name} ` : '';
+  const already = name
+    ? new RegExp(`(^|[\\s\\n])@${String(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([\\s\\n]|$)`).test(
+        field.value
+      )
+    : true;
+  if (tag && !already) field.value = tag + field.value;
+  field.focus();
+  const caret = tag && field.value.startsWith(tag) ? tag.length : field.value.length;
+  field.setSelectionRange(caret, caret);
+  document.querySelector('#task-form')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+/** 본문의 @멘션을 대상(to)으로 바꾼다. 모르는 멘션은 무시하고,
+ *  멘션이 없거나 @전체면 'all' 로 보낸다. */
+function resolveTaskTargets(text) {
+  const known = mentionCandidates();
+  const ids = [];
+  let all = false;
+  for (const m of String(text).matchAll(/(^|[\s(])@([^\s@,]+)/g)) {
+    const token = m[2].toLowerCase();
+    const hit = known.find(
+      c => c.name.toLowerCase() === token || String(c.id).toLowerCase() === token
+    );
+    if (!hit) continue;
+    if (hit.id === 'all') all = true;
+    else if (!ids.includes(hit.id)) ids.push(hit.id);
+  }
+  if (all || !ids.length) return { to: 'all', ids: [] };
+  return { to: ids[0], ids };
+}
+
 /* ------------------------------------------------------------------ 렌더 */
 
 function seatsHtml(selectedStatus) {
@@ -614,6 +800,7 @@ function meetingPicker() {
 
 function render() {
   document.title = config.name;
+  if (mentionState.open) hideMention();
 
   // 입장 전: 데이터 영역을 그리지 않고 잠금 화면만 보여 준다.
   if (!readRoomKey()) {
@@ -665,10 +852,12 @@ function render() {
 
   app.innerHTML = `<header><div class="brand">${avatar(
     (config.agents || [])[0] || {}
-  )}<b>${esc(config.name)}</b></div><div class="top-right"><span>${esc(
+  )}<b>${esc(config.name)}</b></div><div class="top-right"><span class="conn">${esc(
     connectionLabel()
-  )}</span></div></header>
- <nav aria-label="대시보드 메뉴">${navItems
+  )}</span><span class="nav-current">${esc(
+    navItems.find(([k]) => k === page)?.[1] || ''
+  )}</span><button type="button" class="nav-toggle" data-nav-toggle aria-expanded="${navOpen}" aria-controls="main-nav" aria-label="${navOpen ? '메뉴 닫기' : '메뉴 열기'}"><span aria-hidden="true">☰</span></button></div></header>
+ <nav id="main-nav" class="${navOpen ? 'open' : ''}" aria-label="대시보드 메뉴">${navItems
    .map(
      ([k, v]) =>
        `<button data-page="${k}" aria-current="${page === k ? 'page' : 'false'}">${v}</button>`
@@ -680,6 +869,14 @@ function render() {
    showPicker ? meetingPicker() : ''
  }</div>
  ${page === 'dash' ? renderDashboardView({ config, agents: cards, tasks, metrics, recent, counts }) : ''}
+ ${
+   detailAgent
+     ? renderAgentDetail(
+         cards.find(a => a.id === detailAgent),
+         { openTask: tasks.find(t => t.targets?.includes(detailAgent)) }
+       )
+     : ''
+ }
  ${
    page === 'monitor'
      ? renderMonitorView({
@@ -761,7 +958,60 @@ app.addEventListener('change', e => {
   }
 });
 
+app.addEventListener('input', e => {
+  if (e.target.matches?.('#task-form [name=text]')) updateMention();
+});
+
+app.addEventListener('keydown', e => {
+  const field = e.target;
+  if (field?.matches?.('#task-form [name=text]') && mentionState.open) {
+    const n = mentionState.items.length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      mentionState.active = (mentionState.active + (e.key === 'ArrowDown' ? 1 : n - 1)) % n;
+      paintMention();
+      return;
+    }
+    if (e.key === 'Enter' || e.key === 'Tab') {
+      e.preventDefault();
+      applyMention(mentionState.active);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      hideMention();
+      return;
+    }
+  }
+  if (e.key === 'Escape' && navOpen) {
+    navOpen = false;
+    render();
+    return;
+  }
+  const card = e.target.closest?.('.agent-card');
+  if (card && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    detailAgent = card.dataset.agentOpen || '';
+    render();
+    document.querySelector('.agent-modal-close')?.focus({ preventScroll: true });
+    return;
+  }
+  if (e.key === 'Escape' && detailAgent) {
+    detailAgent = '';
+    render();
+  }
+});
+
+// 목록이 입력칸을 따라가도록 스크롤·크기 변경 때 위치를 다시 잡는다.
+window.addEventListener('scroll', () => mentionState.open && positionMention(), true);
+window.addEventListener('resize', () => mentionState.open && positionMention());
+
 app.addEventListener('click', async e => {
+  if (e.target.closest('[data-nav-toggle]')) {
+    navOpen = !navOpen;
+    render();
+    return;
+  }
   const raw = e.target.closest('[data-raw]');
   if (raw) {
     sourceId = raw.dataset.raw;
@@ -794,13 +1044,28 @@ app.addEventListener('click', async e => {
     render();
     return;
   }
+  const openCard = e.target.closest('[data-agent-open]');
+  if (openCard && !e.target.closest('[data-task-to]')) {
+    detailAgent = openCard.dataset.agentOpen || '';
+    render();
+    document.querySelector('.agent-modal-close')?.focus({ preventScroll: true });
+    return;
+  }
+  const closeBtn = e.target.closest('.agent-modal-close');
+  const backdrop = e.target.closest('.agent-modal');
+  if ((closeBtn || (backdrop && e.target === backdrop)) && detailAgent) {
+    detailAgent = '';
+    render();
+    return;
+  }
   const taskTo = e.target.closest('[data-task-to]');
   if (taskTo) {
-    const select = document.querySelector('#task-form [name=to]');
-    if (select) select.value = taskTo.dataset.taskTo;
-    const field = document.querySelector('#task-form [name=text]');
-    field?.focus();
-    document.querySelector('#task-form')?.scrollIntoView({ block: 'center' });
+    const name = taskTo.dataset.taskName || nameOf(taskTo.dataset.taskTo);
+    if (detailAgent) {
+      detailAgent = '';
+      render();
+    }
+    focusTaskInput(name);
     return;
   }
   const rangeBtn = e.target.closest('[data-range]');
@@ -842,6 +1107,7 @@ app.addEventListener('click', async e => {
   const p = e.target.closest('[data-page]');
   if (p) {
     page = p.dataset.page || 'dash';
+    navOpen = false;
     if (p.dataset.record) recordTab = p.dataset.record === 'summary' ? 'summary' : 'raw';
     notice = '';
     render();
@@ -1129,10 +1395,27 @@ app.addEventListener('submit', async e => {
       return;
     }
     if (f.id === 'task-form') {
-      const to = String(d.get('to') || 'all');
       const text = String(d.get('text') || '').trim();
       if (!text) {
         status('지시 내용을 입력해 주세요.');
+        return;
+      }
+      const { to, ids } = resolveTaskTargets(text);
+      // 여러 피클이면 피클마다 한 건씩 남긴다. 각 피클의 폴링이 to=내 ID 또는 'all'
+      // 만 읽어도 모두 받도록, 한 이벤트에 여러 대상을 붙이지 않는다(group 으로 화면에서 묶음).
+      if (ids.length > 1) {
+        const group = id();
+        let ok = true;
+        for (const target of ids) {
+          ok =
+            (await save(
+              'task.assigned',
+              { id: id(), to: target, group, targets: ids, text },
+              DASH
+            )) && ok;
+          if (!ok) break;
+        }
+        if (ok) status(`${ids.map(nameOf).join(', ')}에게 같은 지시를 남겼습니다.`);
         return;
       }
       if (await save('task.assigned', { id: id(), to, text }, DASH))
@@ -1141,14 +1424,6 @@ app.addEventListener('submit', async e => {
             ? '전체 피클에게 지시를 남겼습니다.'
             : `${nameOf(to)}에게 지시를 남겼습니다.`
         );
-      return;
-    }
-    if (f.classList.contains('agent-status-form')) {
-      const target = f.dataset.id;
-      const value = String(d.get('status') || '');
-      if (!target || !value) return;
-      if (await save('agent.status', { agentId: target, status: value }, DASH))
-        status(`${nameOf(target)} 상태를 '${value}'(으)로 저장했습니다.`);
       return;
     }
     if (f.id === 'create') {
