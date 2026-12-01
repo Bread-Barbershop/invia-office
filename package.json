@@ -1,0 +1,13 @@
+{
+  "name": "invia-office",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source AI Agent Team Dashboard & Meeting Room (Static + Supabase)",
+  "license": "MIT",
+  "scripts": {
+    "check": "node --check site/app.js && node --check site/dashboard.js && node --check site/format.js && node --check site/store.js && node --check site/store.supabase.js && node --check site/connection-settings.js && node --check site/transcript.js && node --check site/room-config.js && node --check package.mjs",
+    "build": "node package.mjs /tmp/invia-office-site /tmp/invia-office-template",
+    "serve": "python3 -m http.server 8000 --directory site"
+  }
+}

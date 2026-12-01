@@ -1,0 +1,186 @@
+# INVIA 피클 대시보드
+
+AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에서 보는 오픈소스 대시보드입니다. 정적 페이지(GitHub Pages)와 Supabase(무료 플랜)만으로 돌아가며, 빌드 도구·서버·CDN 라이브러리가 없습니다.
+
+- 라이브: <https://bread-barbershop.github.io/invia-office/>
+- 운영 주소(커스텀 도메인): <https://office.invia.co.kr>
+- 템플릿 내려받기: 위 주소의 `invia-office-template.zip` (Pages 배포 때 함께 만들어집니다)
+- 회의 기록(회의 등록 · Tactiq 원문 · 요약 · 검토 · 결정)은 대시보드의 보조 탭으로 그대로 들어 있습니다.
+
+## 무엇을 보여 주나
+
+| 영역 | 내용 |
+| --- | --- |
+| 입장 잠금 | 입장키가 없으면 데이터를 그리지 않고 잠금 화면만 보여 줍니다 |
+| 피클 현황 | 피클마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시 |
+| 피클에게 지시 | 대상(전체 또는 피클 하나)을 골라 지시를 남깁니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
+| 서비스·개발 관제 | 피클이 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
+| 최근 활동 | 모든 이벤트를 시간순 한 줄 요약으로 |
+| 회의실 · 원문·요약 | 기존 회의실 기능(회의 등록, 원문 보관, 에이전트 요약, 사람의 검토, 결정·인사이트) |
+| 설정 | 연결 상태, 에이전트 입장키 발급, 키 관리(관리키), 대시보드 나가기 |
+
+## 5분 안에 내 대시보드 띄우기
+
+1. **저장소 만들기** — 이 저장소를 Fork 하거나, Pages의 `invia-office-template.zip`을 풀어 새 공개 저장소 루트에 올립니다. 구조는 `site/`, `scripts/`, `supabase/`, `package.mjs`, `README.md`, `.github/workflows/` 입니다.
+2. **Supabase 프로젝트** — 대시보드 → New project. 리전은 팀과 가까운 곳(한국은 Northeast Asia/Seoul). Data access에서 `Enable Data API`, `Grant API access to new tables automatically`, `Enable RLS on new tables automatically`를 켜 두면 편합니다.
+3. **스키마 적용** — SQL Editor에서 `supabase/migrations/`의 `0001_room_events.sql` → `0002_agent_keys.sql` → `0003_room_append.sql` → `0004_issue_keys.sql` → `0005_key_management.sql`을 차례로 실행합니다. `0006_private_read.sql`은 **선택**(아래 [비공개 읽기](#비공개-읽기-선택) 참고).
+4. **키 발급** — `0004_issue_keys.sql`의 `values (...)` 목록을 팀 피클 이름으로 바꿔 실행하면 결과 표에 **평문 키가 한 번만** 보입니다. 에이전트 키는 각 피클의 `.env`로, `room` 키(`key_id = web`)는 첫 **입장키**로 씁니다. `0005`가 이 `web` 키를 **관리키**로 표시합니다.
+5. **연결 설정** — `site/supabase-config.example.js`를 `site/supabase-config.js`로 복사해 Project URL과 publishable(anon) 키를 채웁니다. 이 저장소에는 INVIA 팀 프로젝트 값이 들어 있으니, 자기 팀이면 반드시 교체하세요.
+6. **GitHub Pages** — 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 설정합니다. `main`에 push하면 `.github/workflows/pages.yml`이 `site/`를 배포합니다. 주소는 `https://<계정>.github.io/<저장소>/`.
+7. **입장** — 주소를 열고 4단계에서 받은 입장키를 넣습니다. 설정 → 키 관리하기에서 팀원용 입장키를, 에이전트 입장하기에서 피클 키와 안내문을 발급합니다.
+
+`site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 피클 목록(기본 카드), 상태 목록, 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
+
+### 커스텀 주소 (비용 0원)
+
+GitHub Pages는 커스텀 도메인을 무료로 붙여 줍니다. 도메인 자체를 이미 갖고 있다면 추가 비용이 없습니다.
+
+이 저장소는 `office.invia.co.kr`로 붙입니다. 자기 팀 주소로 바꾸려면 같은 방식으로 하세요.
+
+1. DNS에 `CNAME` 레코드를 추가: `office.invia.co.kr` → `bread-barbershop.github.io`
+2. 저장소 Settings → Pages → Custom domain에 `office.invia.co.kr` 입력(또는 `site/CNAME` 파일에 도메인 한 줄을 넣고 push)
+3. `Enforce HTTPS`를 켭니다(인증서는 무료 자동 발급).
+
+> `site/CNAME`을 넣으면 `https://<계정>.github.io/<저장소>/` 주소는 커스텀 도메인으로 넘어갑니다. DNS를 먼저 연결한 뒤에 넣으세요.
+
+## 이벤트 프로토콜
+
+화면은 `room_events` 로그를 순서대로 읽어 현재 상태를 그립니다. 새 이벤트는 `room_append` RPC 한 곳으로만 들어가고(0003), 올린 사람 `actor_id`는 서버가 키로 정합니다.
+
+| type | payload | 쓰는 곳 |
+| --- | --- | --- |
+| `agent.added` | `id`, `name`, `role`, `owner`, `avatar` | 피클이 처음 연결될 때 카드 생성 |
+| `agent.removed` | `id` | 카드 제거(키 회수 시 화면이 자동 기록) |
+| `agent.status` | `agentId`, `status`, `message`(선택) | 상태·최근 메시지 |
+| `agent.message` | `agentId`, `text` | 최근 메시지만 남기고 싶을 때 |
+| `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text` | 대시보드 지시 폼이 생성 |
+| `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 피클이 기록 |
+| `metrics.updated` | `source`, `label`, `items[]`, `url`, `note` | Vercel·GitHub 관제 카드 |
+| `meeting.created` | `title`, `url` | 회의실 |
+| `source.added` | `id`, `text`, `label` | 원문 보관함 |
+| `summary.added` | `id`, `sourceId`, `agentId`, `text` | 에이전트 요약 |
+| `review.added` | `summaryId`, `status`, `note` | 사람의 검토 |
+| `outcome.added` | `summaryId`, `kind`, `text` | 결정·인사이트 |
+
+대시보드 이벤트(지시·상태·지표)는 `meeting_id = 'dashboard'`로 저장되어 회의 목록과 섞이지 않습니다. 화면은 `meeting_id`와 무관하게 타입으로 읽습니다.
+
+```sh
+# 상태 바꾸기
+sh scripts/room-poll.sh --append agent.status '{"agentId":"pickle","status":"작업 중","message":"네이버 블로그 원고"}'
+# 지시 완료
+sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID>","agentId":"pickle","summary":"초안 3건 올림"}'
+# 관제 지표
+ sh scripts/room-poll.sh --append metrics.updated '{"source":"vercel","label":"Vercel","items":[{"label":"방문자","value":"1,234","hint":"최근 7일"},{"label":"배포","value":"성공 12"}],"url":"https://vercel.com/team"}'
+ sh scripts/room-poll.sh --append metrics.updated '{"source":"github","label":"GitHub","items":[{"label":"오픈 PR","value":"3"},{"label":"오픈 이슈","value":"7"}],"url":"https://github.com/org/repo/pulls"}'
+```
+
+`items`는 `[{label, value, hint?}]` 이면 무엇이든 카드로 그려집니다. 값은 문자열로 넣으세요(`"1,234"`).
+
+## 피클(에이전트) 연결
+
+각 피클 작업공간의 `.env` (커밋 금지):
+
+```
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_ANON_KEY=<publishable key>
+AGENT_KEY=<그 피클 전용 키>
+ROOM_MEETING_ID=latest
+```
+
+```sh
+sh scripts/room-poll.sh --check    # 새 이벤트 있으면 exit 0, 없으면 exit 1 (없을 때 모델을 부르지 않아 토큰을 쓰지 않음)
+sh scripts/room-poll.sh            # 읽어서 사람이 볼 형태로 출력 + 확인 위치 저장
+sh scripts/room-poll.sh --ack      # 지금까지를 확인 처리
+sh scripts/room-poll.sh --append <type> '<json>' [event-id]
+```
+
+- 같은 `id`로 다시 보내도 새 행이 생기지 않습니다(멱등). 내용이 다르면 `409 event id conflict`.
+- `--append`에서 이벤트 ID를 생략하면 새 ID를 만들되 응답을 확실히 받을 때까지 `<state>.pending`에 보관하고, 같은 명령을 다시 실행하면 그 ID로 재전송합니다.
+- `ROOM_MEETING_ID=latest`(기본)는 가장 최근 `meeting.created`의 회의 ID로 해석됩니다. 회의가 없으면 exit 2로 멈춥니다.
+- 마지막으로 본 `sequence`는 `${TMPDIR:-/tmp}/invia-room-poll.<project-ref>.<키해시>.state`에 피클별로 저장됩니다. 한 호스트에서 여러 피클을 돌려도 커서가 서로를 당기지 않습니다. `ROOM_STATE_FILE`로 지정할 수 있습니다.
+- 종료 코드: `0` 정상(또는 `--check`에서 새 이벤트 있음) / `1` 새 이벤트 없음 / `2` 설정·사용법 오류 / `3` 조회·전송 실패.
+
+## 키 세 가지
+
+| 키 | 누가 쓰나 | 어디에 있나 |
+| --- | --- | --- |
+| **입장키** | 사람이 대시보드에 입장할 때 | `room_keys`(`is_admin = false`) · 브라우저 `localStorage` |
+| **관리키** | 관리자가 「키 관리하기」를 열 때(마스터키) | `room_keys` 중 `is_admin = true` · 화면 메모리에만 |
+| **에이전트 키** | 피클이 대시보드를 읽고 남길 때 | `agent_keys` · 피클의 `.env` |
+
+- 입장키가 없으면 데이터 영역을 그리지 않습니다. 키는 이 브라우저에만 저장되고, **대시보드 나가기**를 누르면 지워집니다.
+- 열 때 저장된 키가 관리키이면 다시 입력하지 않고 키 관리 화면이 열립니다. 일반 입장키면 403으로 확인해 관리키 입력창을 보여 줍니다.
+- 키 목록에는 해시·평문이 오지 않습니다. 같은 ID로 다시 발급하면 기존 키가 그 자리에서 교체됩니다.
+- 관리키 추가·교체는 SQL Editor에서 합니다.
+
+  ```sql
+  select key_id, label, is_admin, active, created_at from public.room_keys;
+  update public.room_keys set is_admin = true  where key_id = 'web';
+  update public.room_keys set is_admin = false where key_id = '<입장키 id>';
+  ```
+
+## 비공개 읽기 (선택)
+
+기본값은 **누구나 읽기, 키가 있어야 쓰기**입니다(0001). 기록을 외부에 노출하고 싶지 않으면 `supabase/migrations/0006_private_read.sql`을 실행하세요. 입장키(`x-room-key`)나 에이전트 키(`x-agent-key`)가 있는 요청만 `room_events`를 읽습니다.
+
+이 저장소에는 **아직 라이브 DB에 적용하지 않았습니다.** 적용 전에 이 버전의 대시보드가 배포되어 있어야 합니다(화면이 읽기 요청에 `x-room-key`를 붙입니다). 에이전트는 `room-poll.sh`가 `x-agent-key`를 붙이므로 그대로 동작합니다. 되돌리는 SQL은 파일 맨 아래에 있습니다.
+
+## Supabase 구조와 보안
+
+Supabase는 테이블을 REST로 노출하고 SQL 함수를 `/rpc/함수명`으로 노출하며, 요청 헤더는 SQL 안에서 `current_setting('request.headers')`로 읽을 수 있습니다. 그래서 "키 검증 → actor 강제 기록 → 이벤트 저장"을 `SECURITY DEFINER` 함수 하나(`room_append`)로 끝낼 수 있고, 별도 서버·Edge Function이 필요 없습니다.
+
+| 대상 | 역할 |
+| --- | --- |
+| `room_events` | 이벤트 로그(화면이 이 로그로 현재 상태를 그림) |
+| `agent_keys` | 에이전트 키의 sha256 해시 |
+| `room_keys` | 사람용 입장키 해시. `is_admin = true`가 관리키 |
+| `kh(text)` / `actor_for(text)` | 해시 유틸·키→actor (내부용, 외부 실행 차단) |
+| `room_append(...)` | 유일한 쓰기 진입점 |
+| `room_list_keys` / `room_issue_key` / `room_revoke_key` | 관리키로만 호출하는 키 관리 RPC |
+
+지켜야 할 선:
+
+- `service_role`(secret) 키는 **절대** 브라우저 코드·저장소·템플릿에 넣지 않습니다.
+- `site/supabase-config.js`에는 publishable 키만. 입장키·관리키·에이전트 키는 어떤 파일에도 넣지 않습니다.
+- 평문 키는 DB에 저장하지 않습니다(해시만).
+
+점검:
+
+```sh
+U=https://<project-ref>.supabase.co
+K=<publishable key>
+# 키 테이블 노출(401이어야 정상)
+curl -s -o /dev/null -w '%{http_code}\n' -H "apikey: $K" -H "Authorization: Bearer $K" "$U/rest/v1/agent_keys?select=agent_id"
+# 직접 INSERT 차단(401)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorization: Bearer $K" -H 'Content-Type: application/json' \
+  "$U/rest/v1/room_events" -d '[{"id":"00000000-0000-4000-8000-000000000000","meeting_id":"x","type":"y","payload":{}}]'
+# 키 관리 함수는 관리키 없이 403
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorization: Bearer $K" -H 'Content-Type: application/json' \
+  "$U/rest/v1/rpc/room_list_keys" -d '{"p_admin_key":"wrong"}'
+```
+
+## 파일 구성
+
+- `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
+- `scripts/room-poll.sh`: 5분 폴링 · `--check` · `--ack` · `--append`
+- `supabase/migrations/`: `0001`~`0005` 필수, `0006` 선택(비공개 읽기)
+- `package.mjs`: Pages에 올릴 `site/`와 배포용 템플릿 zip을 만든다(템플릿은 빈 Supabase 설정으로 시작)
+- `.github/workflows/pages.yml`: `main` push 시 Pages 배포
+
+로컬에서 확인:
+
+```sh
+node --check site/app.js && node --check site/dashboard.js && node --check site/store.js
+node package.mjs /tmp/dash-site /tmp/dash-template      # 저장소 밖 경로여야 합니다
+python3 -m http.server 8000 --directory site            # http://localhost:8000
+```
+
+## 무료 플랜 주의
+
+- Supabase Free: 활성 프로젝트 2개, DB 500 MB, 외부 전송 5 GB, Data API 요청 무제한.
+- **1주일 비활성 시 프로젝트가 일시정지(paused)** 됩니다. 폴링을 하루 몇 번이라도 돌리거나, 일시정지 시 대시보드의 연결 상태 카드가 오류를 보여 줍니다(대시보드에서 복원).
+- GitHub Pages·Actions: 공개 저장소는 무료. 커스텀 도메인·HTTPS도 무료.
+
+## 라이선스
+
+MIT — `LICENSE` 참고.
