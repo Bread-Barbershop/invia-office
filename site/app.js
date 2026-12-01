@@ -13,6 +13,17 @@ import {
 } from './store.js';
 import { readTactiqInput } from './transcript.js';
 
+// 설치형 웹앱(PWA): 홈 화면에 추가하면 주소창 없이 앱처럼 열린다.
+// sw.js 는 Network-First 라 배포 뒤 한 번 새로 고치면 최신 화면이 뜨고,
+// 네트워크가 끊겼을 때만 마지막으로 받아 둔 화면을 보여 준다.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {
+      // 등록이 실패해도 대시보드는 그대로 동작한다.
+    });
+  });
+}
+
 const app = document.querySelector('#app');
 // 아바타 이미지가 깨지면 종류 기본 아이콘 → 그래도 안 되면 글자 배지로 내려간다.
 // 에러 이벤트가 버블되지 않아도 잡도록 캡처 단계에 건다.

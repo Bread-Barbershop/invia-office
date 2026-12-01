@@ -36,6 +36,8 @@ for (const output of [siteDir, templateDir]) {
 
 const siteFiles = [
   'site/index.html',
+  'site/manifest.webmanifest',
+  'site/sw.js',
   'site/app.js',
   'site/dashboard.js',
   'site/charts.js',
@@ -54,6 +56,7 @@ const siteFiles = [
 
 const templateFiles = [
   ...siteFiles,
+  'scripts/build-icons.py',
   'scripts/room-poll.sh',
   'scripts/vercel-metrics.mjs',
   'supabase/migrations/0001_room_events.sql',
@@ -106,6 +109,31 @@ export const supabaseConfig = {
   key: '',
 };
 `
+);
+// 템플릿의 웹앱 이름도 우리 팀 것이 아니라 받아 쓰는 팀 것이어야 한다.
+await writeFile(
+  path.join(templateDir, 'site/manifest.webmanifest'),
+  JSON.stringify(
+    {
+      name: '우리 팀 피클 오피스',
+      short_name: '피클 오피스',
+      description: 'AI 피클(에이전트) 팀의 현황·지시·관제를 한 화면에서 보는 대시보드.',
+      lang: 'ko',
+      dir: 'ltr',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      orientation: 'any',
+      background_color: '#fbf8ee',
+      theme_color: '#4b603b',
+      icons: [
+        { src: './assets/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: './assets/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+      ],
+    },
+    null,
+    2
+  ) + '\n'
 );
 await writeFile(
   path.join(templateDir, 'site/room-config.js'),

@@ -33,6 +33,16 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 
 `site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 피클 목록(기본 카드), 상태 목록, 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
 
+### 홈 화면에 앱처럼 설치(PWA)
+
+이 대시보드는 설치형 웹앱입니다. 아이콘·매니페스트·Service Worker가 들어 있어 **안드로이드·iOS·데스크톱** 모두 홈 화면/바탕화면에 추가하면 주소창 없이 열립니다.
+
+- **안드로이드(Chrome)**: 주소창 오른쪽 ⋮ → **앱 설치** (또는 화면에 뜨는 설치 배너).
+- **아이폰(Safari)**: 공유 → **홈 화면에 추가**.
+- **데스크톱(Chrome·Edge)**: 주소창 오른쪽 설치 아이콘.
+
+`site/sw.js`는 **Network-First**라서, 대시보드를 고쳐 배포하면 새로 고칠 때 바로 최신 화면이 뜨고 캐시된 옛 화면이 남지 않습니다. 네트워크가 끊겼을 때만 마지막 화면을 보여 주고, Supabase 요청은 캐시하지 않고 그대로 통과시킵니다. 아이콘은 `python3 scripts/build-icons.py`로 다시 만들 수 있습니다(`pip install pillow`).
+
 ## 다른 사람 · 피클(에이전트) 참여시키기
 
 이미 띄워진 대시보드에 **새 팀원이나 다른 사람의 AI 피클**을 합류시키는 절차입니다.
@@ -345,6 +355,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorizati
 ## 파일 구성
 
 - `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `monitor.js`(관제 탭), `reports.js`(리포트 탭·마크다운 렌더), `charts.js`(인라인 SVG 차트), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
+- `site/manifest.webmanifest`·`site/sw.js`·`site/assets/icon-192.png`·`icon-512.png`·`apple-touch-icon.png`: 설치형 웹앱(PWA) 설정·아이콘·서비스 워커
+- `scripts/build-icons.py`: `site/assets/pickle.webp`에서 PWA 아이콘 3종 생성(필요할 때만)
 - `scripts/room-poll.sh`: 5분 폴링 · `--check` · `--ack` · `--append`
 - `scripts/vercel-metrics.mjs`: Vercel Web Analytics·청구 API → `metrics.updated` payload(`--post`로 올리기)
 - `supabase/migrations/`: `0001`~`0005` 필수, `0006` 선택(비공개 읽기)
