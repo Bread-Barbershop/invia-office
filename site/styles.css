@@ -232,7 +232,7 @@ form button {
 }
 .seats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
 }
 .seat {
@@ -999,7 +999,8 @@ h2 {
 /* 피클 카드 -------------------------------------------------- */
 .agents {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 피클이 3명이든 4명이든 카드가 고르게 채워지도록 */
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
 }
 .agent-card {
