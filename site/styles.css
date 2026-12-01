@@ -1101,7 +1101,8 @@ h2 {
 .agent-status-form {
   display: flex;
   gap: 6px;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 .agent-status-form select {
   margin-top: 0;
@@ -1110,6 +1111,9 @@ h2 {
 }
 .agent-status-form button {
   margin-top: 0;
+  flex: none;
+}
+.agent-actions [data-task-to] {
   flex: none;
 }
 
