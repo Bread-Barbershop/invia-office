@@ -366,7 +366,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorizati
 로컬에서 확인:
 
 ```sh
-node --check site/app.js && node --check site/dashboard.js && node --check site/store.js
+npm run check                       # 문법·매니페스트 JSON 점검
+npm test                            # Service Worker 라우팅 테스트(node --test)
+npm run icons                       # PWA 아이콘 다시 만들기(pip install pillow)
 node package.mjs /tmp/dash-site /tmp/dash-template      # 저장소 밖 경로여야 합니다
 python3 -m http.server 8000 --directory site            # http://localhost:8000
 ```
