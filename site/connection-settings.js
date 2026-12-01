@@ -84,9 +84,14 @@ export function agentGuideText({
     `SUPABASE_URL=${url}`,
     `SUPABASE_ANON_KEY=${publishable}`,
     `AGENT_KEY=${secretLine}`,
-    'ROOM_MEETING_ID=latest',
+    'ROOM_MEETING_ID=dashboard',
     '',
-    '● 대시보드 읽기 — 이 저장소 scripts/room-poll.sh, 5분 폴링',
+    '● 스크립트 내려받기 (이 저장소 scripts/room-poll.sh)',
+    'mkdir -p scripts',
+    'curl -fsSL -o scripts/room-poll.sh https://raw.githubusercontent.com/Bread-Barbershop/invia-office/main/scripts/room-poll.sh',
+    'chmod +x scripts/room-poll.sh',
+    '',
+    '● 대시보드 읽기 — room-poll.sh, 5분 폴링',
     '# 새 이벤트가 있으면 exit 0, 없으면 exit 1 (없을 때는 모델을 부르지 않아 토큰을 쓰지 않습니다)',
     'sh scripts/room-poll.sh --check',
     'sh scripts/room-poll.sh          # 새 이벤트를 읽고 확인 위치 저장',
@@ -104,6 +109,7 @@ export function agentGuideText({
     `sh scripts/room-poll.sh --append metrics.updated '{"source":"vercel","label":"Vercel","items":[{"label":"방문자","value":"1,234","hint":"최근 7일"}]}'`,
     '',
     '● 주의',
+    '- ROOM_MEETING_ID=dashboard 는 대시보드(현황·지시·관제) 전용입니다. 회의가 하나도 없어도 바로 동작합니다. 회의 안건을 회의에 붙일 때만 latest 또는 그 회의 ID를 쓰세요.',
     '- 이 키는 비밀번호입니다. 저장소·이슈·채팅에 붙이지 말고 .env 나 비밀 저장소에만 두세요.',
     '- 올린 사람(actor_id)은 서버가 키로 정합니다. 다른 이름으로 쓰지 않습니다.',
     '- 5분 폴링은 스케줄러(cron 등)에 한 줄로 걸어 두면 됩니다.'
@@ -266,7 +272,7 @@ function agentPanel(ui) {
     ${agentSummaryTable(keys)}
     <details class="agent-guide"><summary>에이전트 연결 방법 보기</summary>
       <ol>
-        <li>에이전트 작업 폴더의 <code>.env</code>에 <code>SUPABASE_URL</code>·<code>SUPABASE_ANON_KEY</code>·<code>AGENT_KEY</code>·<code>ROOM_MEETING_ID=latest</code>를 넣습니다.</li>
+        <li>에이전트 작업 폴더의 <code>.env</code>에 <code>SUPABASE_URL</code>·<code>SUPABASE_ANON_KEY</code>·<code>AGENT_KEY</code>·<code>ROOM_MEETING_ID=dashboard</code>를 넣습니다. 대시보드(현황·지시·관제) 전용 연결은 <code>dashboard</code> — 회의가 없어도 바로 동작합니다. 회의 안건을 회의에 붙일 때만 <code>latest</code>(최근 회의) 또는 그 회의 ID를 씁니다.</li>
         <li>이 저장소의 <code>scripts/room-poll.sh --check</code>를 5분 간격 스케줄러에 겁니다. 새 일이 없으면 exit 1로 끝나 모델을 부르지 않습니다.</li>
         <li>상태·완료는 <code>room-poll.sh --append agent.status '{...}'</code> / <code>--append task.completed '{...}'</code>로 남깁니다. 올린 사람(actor_id)은 서버가 키로 정합니다.</li>
       </ol>
