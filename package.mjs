@@ -38,6 +38,8 @@ const siteFiles = [
   'site/index.html',
   'site/app.js',
   'site/dashboard.js',
+  'site/charts.js',
+  'site/monitor.js',
   'site/styles.css',
   'site/format.js',
   'site/room-config.js',
@@ -56,6 +58,7 @@ const siteFiles = [
 const templateFiles = [
   ...siteFiles,
   'scripts/room-poll.sh',
+  'scripts/vercel-metrics.mjs',
   'supabase/migrations/0001_room_events.sql',
   'supabase/migrations/0002_agent_keys.sql',
   'supabase/migrations/0003_room_append.sql',

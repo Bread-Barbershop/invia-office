@@ -1,5 +1,6 @@
 import { agentGuideText, renderConnectionSettings } from './connection-settings.js';
 import { renderDashboardView, renderLockView } from './dashboard.js';
+import { renderMonitorView } from './monitor.js';
 import { dateText, esc } from './format.js';
 import { roomConfig as config } from './room-config.js';
 import {
@@ -24,6 +25,7 @@ let state = { mode: 'memory', user: null },
   events = [],
   selected = '',
   page = 'dash',
+  monitorRange = 30,
   recordTab = 'raw',
   sourceId = '',
   agentId = (config.agents || [])[0]?.id || '',
@@ -231,6 +233,9 @@ function metricCards() {
       items: Array.isArray(e.payload?.items) ? e.payload.items : [],
       url: e.payload?.url || '',
       note: e.payload?.note || '',
+      series: Array.isArray(e.payload?.series) ? e.payload.series : [],
+      links: Array.isArray(e.payload?.links) ? e.payload.links : [],
+      cost: e.payload?.cost || null,
       createdAt: e.createdAt,
     }));
 }
@@ -603,6 +608,7 @@ function render() {
 
   const navItems = [
     ['dash', '대시보드'],
+    ['monitor', '관제'],
     ['room', '회의실'],
     ['records', '원문·요약'],
     ['settings', '설정'],
@@ -626,6 +632,16 @@ function render() {
    showPicker ? meetingPicker() : ''
  }</div>
  ${page === 'dash' ? renderDashboardView({ config, agents: cards, tasks, metrics, recent, counts }) : ''}
+ ${
+   page === 'monitor'
+     ? renderMonitorView({
+         config,
+         metrics,
+         history: allType('metrics.updated'),
+         range: monitorRange,
+       })
+     : ''
+ }
  ${page === 'room' ? renderRoomView({ m, seats, outcomes }) : ''}
  ${
    page === 'records'
@@ -719,6 +735,12 @@ app.addEventListener('click', async e => {
     const field = document.querySelector('#task-form [name=text]');
     field?.focus();
     document.querySelector('#task-form')?.scrollIntoView({ block: 'center' });
+    return;
+  }
+  const rangeBtn = e.target.closest('[data-range]');
+  if (rangeBtn) {
+    monitorRange = Number(rangeBtn.dataset.range) === 7 ? 7 : 30;
+    render();
     return;
   }
   const p = e.target.closest('[data-page]');

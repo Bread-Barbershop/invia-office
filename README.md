@@ -15,6 +15,7 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 | 피클 현황 | 피클마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시 |
 | 피클에게 지시 | 대상(전체 또는 피클 하나)을 골라 지시를 남깁니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
 | 서비스·개발 관제 | 피클이 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
+| 관제 | 위 지표의 **추이 그래프** — 일별 방문자·페이지뷰, 월 사용액 게이지와 일별·항목별 비용, 초대장(`/i/...`) 링크 방문자 랭킹. `series`만 있으면 Threads·GitHub 등 어느 source든 같은 방식으로 그립니다 |
 | 최근 활동 | 모든 이벤트를 시간순 한 줄 요약으로 |
 | 회의실 · 원문·요약 | 기존 회의실 기능(회의 등록, 원문 보관, 에이전트 요약, 사람의 검토, 결정·인사이트) |
 | 설정 | 연결 상태, 에이전트 입장키 발급, 키 관리(관리키), 대시보드 나가기 |
@@ -78,7 +79,7 @@ GitHub Pages는 커스텀 도메인을 무료로 붙여 줍니다. 도메인 자
 | `agent.message` | `agentId`, `text` | 최근 메시지만 남기고 싶을 때 |
 | `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text` | 대시보드 지시 폼이 생성 |
 | `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 피클이 기록 |
-| `metrics.updated` | `source`, `label`, `items[]`, `url`, `note` | Vercel·GitHub 관제 카드 |
+| `metrics.updated` | `source`, `label`, `items[]`, `url`, `note`, `series[]`(`date`+숫자 필드), `seriesLabels`, `cost`(`used`·`limit`·`items[]`), `links[]`(`path`·`visits`·`pageviews`·`firstSeen`·`series[]`), `linkBase` | Vercel·Threads·GitHub 관제 카드와 관제 탭 추이 그래프 |
 | `meeting.created` | `title`, `url` | 회의실 |
 | `source.added` | `id`, `text`, `label` | 원문 보관함 |
 | `summary.added` | `id`, `sourceId`, `agentId`, `text` | 에이전트 요약 |
@@ -98,6 +99,58 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 ```
 
 `items`는 `[{label, value, hint?}]` 이면 무엇이든 카드로 그려집니다. 값은 문자열로 넣으세요(`"1,234"`).
+
+### 관제 추이 그래프
+
+`관제` 탭은 `metrics.updated`의 `payload`에 담긴 시계열을 **인라인 SVG**로 그립니다(차트 라이브러리 없음, `site/charts.js`). source가 무엇이든 아래 규칙만 따르면 됩니다.
+
+```jsonc
+{
+  "source": "threads",            // vercel · vercel-invitations · threads · github · 무엇이든
+  "label": "Threads",
+  "items": [{ "label": "30일 조회", "value": "17,290" }],
+  "url": "https://www.threads.com/@invia_official",
+  "unit": "",                      // 계열 값 뒤에 붙는 단위(선택)
+  "series": [
+    { "date": "2026-11-30", "views": 17290, "reactions": 110, "followers": 12 },
+    { "date": "2026-12-01", "views": 18120, "reactions": 118, "followers": 13 }
+  ],
+  "seriesLabels": { "views": "조회수", "reactions": "반응", "followers": "팔로워" },
+  "cost": { "used": 16.81, "limit": 20, "label": "이번 달 사용 크레딧",
+            "period": "2026-11-24 ~ 2026-12-24",
+            "items": [{ "label": "Build CPU Minutes", "amount": 14.67, "detail": "71시간" }] },
+  "links": [{ "path": "/i/7bUH", "title": "초대장", "visits": 295, "pageviews": 544,
+              "firstSeen": "2026-11-04", "series": [{ "date": "2026-11-24", "visits": 140 }] }],
+  "linkBase": "https://invia.co.kr"
+}
+```
+
+- `series`의 날짜(`date`)별 숫자 필드를 자동으로 계열로 잡습니다(최대 3개, `seriesLabels`로 이름 지정). 7일/30일 전환은 화면에서 자릅니다.
+- `cost`가 있으면 월 사용량 게이지 + 항목별 막대가, `series[].cost`가 있으면 일별 사용액 막대가 그려집니다.
+- `links`가 있으면 방문자 순위 막대·`invia.co.kr/i/...` 바로가기·`firstSeen` 7일 이내 `신규` 배지·경로별 스파크라인이 그려집니다.
+- `series`가 없어도 같은 source의 `items`가 두 번 이상 쌓였으면 그 값으로 추이를 만들어 그립니다.
+
+### Vercel 데이터 수집
+
+두 가지 경로가 있습니다. 둘 다 Vercel의 실제 값을 읽으며, 대시보드에는 같은 `metrics.updated`로 들어갑니다.
+
+1. **공식 REST API + 액세스 토큰(무인 실행 권장)** — `scripts/vercel-metrics.mjs`가 다음을 읽어 payload를 만들어 `--post`로 올립니다.
+   - `GET /v1/query/web-analytics/visits/aggregate?by=day` → 일별 `pageviews`·`visitors`
+   - `GET /v1/query/web-analytics/visits/aggregate?by=requestPath` → 경로별 방문자(`/i/...`만 사용)
+   - `GET /v1/billing/charges` (FOCUS JSONL) → 일별·항목별 사용액(구독료 `Purchase` 제외)
+   ```sh
+   # 토큰: vercel.com/account/tokens → Create Token (Scope: 팀, Expiration 90일)
+   VERCEL_TOKEN=... VERCEL_PROJECT=teambred VERCEL_TEAM=teambreds-projects \
+     node scripts/vercel-metrics.mjs --post
+   node scripts/vercel-metrics.mjs --self-test   # 네트워크 없이 파싱 점검
+   ```
+2. **브라우저 세션(토큰 없이 지금 바로)** — Vercel에 로그인된 브라우저로 아래를 읽습니다.
+   - `vercel.com/api/web-analytics/v2/timeseries?environment=production&from=..&to=..&projectId=..&teamId=..&tz=Asia/Seoul` → 일별 `total`(페이지뷰)·`devices`(방문자)
+   - `.../v2/stats?...&type=path` → 경로별 `total`·`devices`
+   - 특정 경로 추이: `.../v2/timeseries`에 `filter={"path":{"values":["/i/7bUH"],"operator":"eq"}}`
+   - 사용액: Usage 페이지 → **Usage actions → Download CSV** (일별·항목별 청구)
+
+프로젝트 좌표: 팀 slug `teambreds-projects`(teamId `team_hg5CUEWtsAa2r9tbnOSIQ1Qz`), 프로젝트 `teambred`(`prj_JBZRN1KshlfWX3BHCntUY0APANrZ`), 운영 도메인 `invia.co.kr`.
 
 ## 피클(에이전트) 연결
 
@@ -188,8 +241,9 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorizati
 
 ## 파일 구성
 
-- `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
+- `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `monitor.js`(관제 탭), `charts.js`(인라인 SVG 차트), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
 - `scripts/room-poll.sh`: 5분 폴링 · `--check` · `--ack` · `--append`
+- `scripts/vercel-metrics.mjs`: Vercel Web Analytics·청구 API → `metrics.updated` payload(`--post`로 올리기)
 - `supabase/migrations/`: `0001`~`0005` 필수, `0006` 선택(비공개 읽기)
 - `package.mjs`: Pages에 올릴 `site/`와 배포용 템플릿 zip을 만든다(템플릿은 빈 Supabase 설정으로 시작)
 - `.github/workflows/pages.yml`: `main` push 시 Pages 배포

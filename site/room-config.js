@@ -37,6 +37,8 @@ export const roomConfig = {
   // 관제 카드 순서. metrics.updated 의 source 값과 맞춥니다.
   metricSources: [
     { id: 'vercel', label: 'Vercel' },
+    { id: 'vercel-invitations', label: '초대장 링크' },
+    { id: 'threads', label: 'Threads' },
     { id: 'github', label: 'GitHub' },
   ],
 };

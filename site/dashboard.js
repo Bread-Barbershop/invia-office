@@ -8,6 +8,7 @@
  *   recent  : 최근 활동 이벤트
  */
 import { esc, agoText, dateText, eventLabel } from './format.js';
+import { sparkline } from './charts.js';
 
 const avatar = a =>
   /^\.\/assets\/[\w.-]+$/.test(a?.avatar || '')
@@ -93,6 +94,22 @@ function taskList(tasks) {
     .join('')}</ul>`;
 }
 
+/** 카드에 넣을 작은 추이선 — series 가 2점 이상일 때만. */
+function metricTrend(m) {
+  const points = Array.isArray(m.series) ? m.series.filter(p => p && p.date) : [];
+  if (points.length < 2) return '';
+  const keys = ['visits', 'visitors', 'views', 'pageviews', 'reactions'];
+  const key =
+    keys.find(k => points.some(p => typeof p[k] === 'number')) ||
+    Object.keys(points.find(p => Object.keys(p).some(k => k !== 'date' && typeof p[k] === 'number')) || {})
+      .filter(k => k !== 'date')
+      .at(0);
+  if (!key) return '';
+  const values = points.map(p => (typeof p[key] === 'number' ? p[key] : null));
+  const svg = sparkline({ values });
+  return svg ? `<div class="metric-trend" aria-hidden="true">${svg}</div>` : '';
+}
+
 function metricCard(m) {
   const items = (m.items || [])
     .map(
@@ -109,7 +126,15 @@ function metricCard(m) {
     }</div>
     ${items ? `<ul class="metric-items">${items}</ul>` : '<p class="empty">값이 없습니다.</p>'}
     ${m.note ? `<p class="metric-note">${esc(m.note)}</p>` : ''}
-    <small>${m.createdAt ? `${esc(agoText(m.createdAt))} 업데이트` : '업데이트 기록 없음'}</small>
+    ${metricTrend(m)}
+    <div class="metric-foot">
+      <small>${m.createdAt ? `${esc(agoText(m.createdAt))} 업데이트` : '업데이트 기록 없음'}</small>
+      ${
+        Array.isArray(m.series) || Array.isArray(m.links) || m.cost
+          ? '<button type="button" class="link" data-page="monitor">추이 보기 →</button>'
+          : ''
+      }
+    </div>
   </article>`;
 }
 
