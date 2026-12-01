@@ -1106,7 +1106,7 @@ h2 {
 }
 .agent-status-form select {
   margin-top: 0;
-  min-width: 0;
+  min-width: 76px;
   flex: 1 1 auto;
 }
 .agent-status-form button {
