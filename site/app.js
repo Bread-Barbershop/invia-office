@@ -125,7 +125,7 @@ function summarizeEvent(e) {
     case 'agent.added':
       return `${p.name || p.id} 입장`;
     case 'agent.removed':
-      return `${p.name || p.id} 나감`;
+      return `${p.name || nameOf(p.id)} 나감`;
     case 'agent.status':
       return `${nameOf(p.agentId)} → ${p.status}${p.message ? ` · ${p.message}` : ''}`;
     case 'agent.message':
