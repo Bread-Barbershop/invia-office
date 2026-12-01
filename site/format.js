@@ -124,9 +124,32 @@ const KIND_AVATARS = Object.fromEntries(
 );
 const PICKLE_AVATAR = './assets/pickle.webp';
 
+// 예전 피클 아바타 파일. 라이브 `agent.added` 이벤트에 이 경로가 남아 있어도
+// 피클 종류는 모두 초록 피클(pickle.webp) 하나로 보여 준다.
+const LEGACY_PICKLE_AVATARS = new Set(['./assets/muse.webp', './assets/dots.webp']);
+
+const isAssetPath = value => /^\.\/assets\/[\w.-]+$/.test(value || '');
+
+/**
+ * 에이전트의 실제 아바타 경로를 고른다. 종류(kind)를 먼저 본다.
+ *  · 피클(기본): 항상 ./assets/pickle.webp — 예전 피클 얼굴(muse/dots)은 정규화하고,
+ *    다른 직접 지정 이미지가 있으면 그대로 존중한다.
+ *  · 외부 에이전트(cue·muse·claude·gpt 등 11종): 지정 이미지 또는 ./assets/avatar-<kind>.webp.
+ */
+export function resolveAgentAvatar(agent) {
+  const kind = agentKind(agent);
+  const custom = isAssetPath(agent?.avatar) ? agent.avatar : '';
+  if (kind.id === 'pickle') {
+    if (custom && !LEGACY_PICKLE_AVATARS.has(custom)) return custom;
+    return PICKLE_AVATAR;
+  }
+  return custom || KIND_AVATARS[kind.id] || PICKLE_AVATAR;
+}
+
 /**
  * 아바타: 이미지가 있으면 이미지, 없으면 종류 기본 아이콘, 그것도 못 불러오면 글자 배지.
- *  · 피클(기본)은 ./assets/pickle.webp, 다른 종류는 ./assets/avatar-<kind>.webp.
+ *  · 피클(기본)은 언제나 ./assets/pickle.webp, 다른 종류는 ./assets/avatar-<kind>.webp.
+ *    (경로 선택은 resolveAgentAvatar 가 맡는다.)
  *  · 이미지가 깨지면 app.js 가 data-avatar-fallback(피클 아이콘)을 한 번 시도하고,
  *    그것도 안 되면 같은 자리의 글자 배지를 드러낸다.
  */
@@ -134,9 +157,7 @@ export function avatarHtml(agent) {
   const kind = agentKind(agent);
   const name = String(agent?.name || agent?.id || '').trim();
   const initial = [...name][0] || '●';
-  const custom = /^\.\/assets\/[\w.-]+$/.test(agent?.avatar || '') ? agent.avatar : '';
-  const kindSrc =
-    custom || (kind.id === 'pickle' ? PICKLE_AVATAR : KIND_AVATARS[kind.id]) || '';
+  const kindSrc = resolveAgentAvatar(agent);
   const src = kindSrc || PICKLE_AVATAR;
   const retry = kindSrc && kindSrc !== PICKLE_AVATAR ? PICKLE_AVATAR : '';
   const fallbackText = kind.id === 'pickle' ? initial : kind.label;
