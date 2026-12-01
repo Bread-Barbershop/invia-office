@@ -40,6 +40,7 @@ const siteFiles = [
   'site/dashboard.js',
   'site/charts.js',
   'site/monitor.js',
+  'site/reports.js',
   'site/styles.css',
   'site/format.js',
   'site/room-config.js',

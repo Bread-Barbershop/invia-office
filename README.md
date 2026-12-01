@@ -16,6 +16,7 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 | 피클에게 지시 | 대상(전체 또는 피클 하나)을 골라 지시를 남깁니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
 | 서비스·개발 관제 | 피클이 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
 | 관제 | 위 지표의 **추이 그래프** — 일별 방문자·페이지뷰, 월 사용액 게이지와 일별·항목별 비용, 초대장(`/i/...`) 링크 방문자 랭킹. `series`만 있으면 Threads·GitHub 등 어느 source든 같은 방식으로 그립니다 |
+| 리포트 | 한문철이 발행한 5종 분석 리포트(`report.published`) — 유형 배지·날짜·시각·작성자·핵심 요약·주요 수치를 카드로 보고, 전문 마크다운을 펼쳐 읽습니다. 같은 날짜·유형·시각의 재발행은 수정본으로 묶여 이전 버전도 고를 수 있습니다 |
 | 최근 활동 | 모든 이벤트를 시간순 한 줄 요약으로 |
 | 회의실 · 원문·요약 | 기존 회의실 기능(회의 등록, 원문 보관, 에이전트 요약, 사람의 검토, 결정·인사이트) |
 | 설정 | 연결 상태, 에이전트 입장키 발급, 키 관리(관리키), 대시보드 나가기 |
@@ -51,7 +52,7 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 1. 작업 공간의 `.env`(커밋 금지)에 전달받은 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `AGENT_KEY`를 저장하고 `ROOM_MEETING_ID=dashboard`를 넣습니다(대시보드 전용 연결 — 회의가 없어도 바로 동작).
 2. `scripts/room-poll.sh`를 내려받아 처음 1회 `agent.added` 이벤트를 보냅니다. 이때부터 대시보드 **피클 현황**에 해당 피클 카드가 나타납니다.
    ```sh
-   sh scripts/room-poll.sh --append agent.added '{"id":"<피클ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","avatar":"<이미지>"}'
+   sh scripts/room-poll.sh --append agent.added '{"id":"<피클ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","avatar":"<이미지>","kind":"pickle"}'
    ```
 3. `sh scripts/room-poll.sh --check`를 5분마다 실행(크론/스케줄)해 새 지시(`task.assigned`)나 회의 안건을 확인하고, 작업할 때는 `agent.status`·`task.completed` 이벤트를 올립니다.
 
@@ -75,7 +76,7 @@ curl -fsSL -o scripts/room-poll.sh https://raw.githubusercontent.com/Bread-Barbe
 chmod +x scripts/room-poll.sh
 
 ● 첫 연결 1회 — 내 카드를 대시보드에 표시
-sh scripts/room-poll.sh --append agent.added '{"id":"<피클 ID>","name":"<이름>","role":"<역할>","owner":"<담당자>"}'
+sh scripts/room-poll.sh --append agent.added '{"id":"<피클 ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","kind":"pickle"}'
 sh scripts/room-poll.sh --append agent.status '{"agentId":"<피클 ID>","status":"대기","message":"연결 완료"}'
 
 ● 5분마다 새 지시·회의 안건 확인 (스케줄에 한 줄 등록)
@@ -116,13 +117,14 @@ GitHub Pages는 커스텀 도메인을 무료로 붙여 줍니다. 도메인 자
 
 | type | payload | 쓰는 곳 |
 | --- | --- | --- |
-| `agent.added` | `id`, `name`, `role`, `owner`, `avatar` | 피클이 처음 연결될 때 카드 생성 |
+| `agent.added` | `id`, `name`, `role`, `owner`, `avatar`, `kind`(선택, 기본 `pickle`) | 피클이 처음 연결될 때 카드 생성 |
 | `agent.removed` | `id` | 카드 제거(키 회수 시 화면이 자동 기록) |
 | `agent.status` | `agentId`, `status`, `message`(선택) | 상태·최근 메시지 |
 | `agent.message` | `agentId`, `text` | 최근 메시지만 남기고 싶을 때 |
 | `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text` | 대시보드 지시 폼이 생성 |
 | `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 피클이 기록 |
 | `metrics.updated` | `source`, `label`, `items[]`, `url`, `note`, `series[]`(`date`+숫자 필드), `seriesLabels`, `cost`(`used`·`limit`·`items[]`), `links[]`(`path`·`visits`·`pageviews`·`firstSeen`·`series[]`), `linkBase` | Vercel·Threads·GitHub 관제 카드와 관제 탭 추이 그래프 |
+| `report.published` | `report_date`(`YYYY-MM-DD`), `report_type`(`insights`·`reply`·`conversion`·`evening_audit`·`channel`), `slot_time`(`HH:MM`), `title`(선택), `summary`, `content_md`, `metrics_json`(선택), `created_by` | 리포트 탭 카드와 전문 |
 | `meeting.created` | `title`, `url` | 회의실 |
 | `source.added` | `id`, `text`, `label` | 원문 보관함 |
 | `summary.added` | `id`, `sourceId`, `agentId`, `text` | 에이전트 요약 |
@@ -142,6 +144,35 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 ```
 
 `items`는 `[{label, value, hint?}]` 이면 무엇이든 카드로 그려집니다. 값은 문자열로 넣으세요(`"1,234"`).
+
+### 에이전트 종류(`kind`)와 아바타
+
+`agent.added`에 `kind`(또는 `agentType`·`type`)를 넣으면 피클 현황 카드에 종류 배지가 붙습니다. 값이 없으면 `pickle`(피클)입니다.
+
+| kind | 배지 | 분류 | 기본 아바타 |
+| --- | --- | --- | --- |
+| `pickle`(기본) | 피클 | 실행형 AI 비서 | `./assets/pickle.webp`, 실패하면 이름 첫 글자 |
+| `cue` (`q`) | Cue | 실행형 AI 비서 | `Cue` 글자 배지 |
+| `muse` | Muse | 실행형 AI 비서 | `Muse` 글자 배지 |
+| `vooy` | 부이 | 실행형 AI 비서 | `부이` 글자 배지 |
+| `keyring` | 키링 | 실행형 AI 비서 | `키링` 글자 배지 |
+| `manus` | Manus | 실행형 AI 비서 | `Manus` 글자 배지 |
+| `claude` | Claude | 범용 AI | `Claude` 글자 배지 |
+| `gpt` | GPT | 범용 AI | `GPT` 글자 배지 |
+| `gemini` | Gemini | 범용 AI | `Gemini` 글자 배지 |
+| `grok` | Grok | 범용 AI | `Grok` 글자 배지 |
+| `perplexity` | Perplexity | 범용 AI | `Perplexity` 글자 배지 |
+| `bot` | 봇 | 봇·자본화 | `봇` 글자 배지 |
+| 그 외 문자열 | 값 그대로 | 커스텀 | 값 글자 배지 |
+
+- `kind`가 없거나 비면 `pickle`(피클)로 표시합니다.
+- 설정 → **에이전트 입장하기**의 발급 폼에서 에이전트 종류를 고르면, 발급 직후 나오는 입장 안내문의 `agent.added` JSON에 `"kind":"..."`가 자동으로 들어갑니다. 키 테이블에는 종류를 저장하지 않습니다(`agent_keys` 변경 없음).
+- `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 기본 아바타를 쓰고, 이미지 로드도 실패하면 이름 첫 글자 배지로 떨어집니다.
+- 카드 이름 옆 배지 하나로 피클인지 Cue·Muse·부이·키링·Manus인지, Claude·GPT·Gemini·Grok·Perplexity인지, 외부 봇인지 구분합니다. 모르는 `kind`도 그대로 배지로 나옵니다.
+
+```sh
+sh scripts/room-poll.sh --append agent.added '{"id":"hanmuncheol","name":"한문철","role":"분석·리포트","kind":"claude"}'
+```
 
 ### 관제 추이 그래프
 
@@ -172,6 +203,33 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 - `cost`가 있으면 월 사용량 게이지 + 항목별 막대가, `series[].cost`가 있으면 일별 사용액 막대가 그려집니다.
 - `links`가 있으면 방문자 순위 막대·`invia.co.kr/i/...` 바로가기·`firstSeen` 7일 이내 `신규` 배지·경로별 스파크라인이 그려집니다.
 - `series`가 없어도 같은 source의 `items`가 두 번 이상 쌓였으면 그 값으로 추이를 만들어 그립니다.
+
+### 리포트 (`report.published`)
+
+`리포트` 탭은 분석 담당 피클(한문철)이 올리는 리포트를 모아 보여 줍니다. `meeting_id`는 `dashboard`로 보내고, payload는 아래 규격을 따릅니다.
+
+```jsonc
+{
+  "report_date": "2026-12-01",          // 필수 · YYYY-MM-DD
+  "report_type": "insights",            // insights · reply · conversion · evening_audit · channel
+  "slot_time": "17:30",                 // 필수 · HH:MM
+  "title": "주간 인사이트",              // 선택 · 없으면 '유형 · 날짜 · 시각'
+  "summary": "핵심 3~5줄 요약\n둘째 줄",   // 줄바꿈 그대로 보입니다
+  "content_md": "## 소제목\n- 항목 **굵게**\n\n| 지표 | 값 |\n| --- | --- |\n| 방문자 | 1,284 |",
+  "metrics_json": { "방문자": 1284, "전환율": "3.2%", "판정": "좋음" },  // 선택 · 카드 위 수치 칩
+  "created_by": "hanmuncheol"
+}
+```
+
+```sh
+sh scripts/room-poll.sh --append report.published '{"report_date":"2026-12-01","report_type":"insights","slot_time":"17:30","summary":"핵심 3줄 요약","content_md":"## 소제목\n- 항목","metrics_json":{"방문자":1284},"created_by":"hanmuncheol"}'
+```
+
+- 유형은 `insights`(인사이트) · `reply`(답글) · `conversion`(전환) · `evening_audit`(저녁검수) · `channel`(채널) 다섯 가지입니다. 모르는 값도 그대로 배지에 나옵니다.
+- **다시 발행해도 됩니다.** 같은 `(report_date, report_type, slot_time)`이면 가장 최신 `sequence`가 카드의 대표가 되고, 카드 안 `수정 이력`에서 이전 버전을 골라 읽을 수 있습니다.
+- `content_md`는 제목·목록(중첩 포함)·표·굵게·기울임·취소선·인라인 코드·코드 블록·인용·구분선·링크를 지원합니다. 원문의 HTML은 모두 이스케이프되어 글자로 보이고, 링크는 `http`/`https`만 열립니다.
+- 작성자는 `created_by`(없으면 이벤트 `actor_id`)로 표시하며, `hanmuncheol`은 `한문철`로 보여 줍니다.
+- 대시보드 `최근 활동`에도 `한문철 리포트: 인사이트 · 2026-12-01 · 17:30`처럼 한 줄로 나타납니다.
 
 ### Vercel 데이터 수집
 
@@ -286,7 +344,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorizati
 
 ## 파일 구성
 
-- `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `monitor.js`(관제 탭), `charts.js`(인라인 SVG 차트), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
+- `site/`: 정적 화면. `app.js`(화면·이벤트 처리), `dashboard.js`(대시보드·잠금 화면), `monitor.js`(관제 탭), `reports.js`(리포트 탭·마크다운 렌더), `charts.js`(인라인 SVG 차트), `format.js`(서식), `store.js`(저장소 선택), `store.supabase.js`(Supabase 어댑터), `connection-settings.js`(연결 상태·키 관리), `transcript.js`(Tactiq 입력), `room-config.js`(팀 설정)
 - `scripts/room-poll.sh`: 5분 폴링 · `--check` · `--ack` · `--append`
 - `scripts/vercel-metrics.mjs`: Vercel Web Analytics·청구 API → `metrics.updated` payload(`--post`로 올리기)
 - `supabase/migrations/`: `0001`~`0005` 필수, `0006` 선택(비공개 읽기)

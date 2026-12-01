@@ -7,13 +7,10 @@
  *   metrics : 관제 카드 [{ source, label, items, url, note, createdAt }]
  *   recent  : 최근 활동 이벤트
  */
-import { esc, agoText, dateText, eventLabel } from './format.js';
+import { avatarHtml, esc, agoText, dateText, eventLabel, kindBadge } from './format.js';
 import { sparkline } from './charts.js';
 
-const avatar = a =>
-  /^\.\/assets\/[\w.-]+$/.test(a?.avatar || '')
-    ? `<img src="${esc(a.avatar)}" alt="">`
-    : '<span class="avatar-fallback">●</span>';
+const avatar = a => avatarHtml(a);
 
 const statusClass = status =>
   status === '작업 중'
@@ -59,7 +56,7 @@ function agentCard(a, statuses, openTask) {
   const status = a.status || '대기';
   return `<article class="agent-card" data-agent="${esc(a.id)}">
     <div class="agent-top">${avatar(a)}
-      <div class="agent-name"><strong>${esc(a.name)}</strong><small>${esc([a.role, a.owner].filter(Boolean).join(' · '))}</small></div>
+      <div class="agent-name"><strong>${esc(a.name)}${kindBadge(a)}</strong><small>${esc([a.role, a.owner].filter(Boolean).join(' · '))}</small></div>
       <span class="status-pill ${statusClass(status)}">${esc(status)}</span>
     </div>
     <p class="agent-message">${a.lastText ? esc(a.lastText) : '<span class="muted">아직 남긴 활동이 없습니다.</span>'}</p>

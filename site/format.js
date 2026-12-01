@@ -45,6 +45,7 @@ export const EVENT_LABELS = {
   'task.assigned': '지시',
   'task.completed': '완료',
   'metrics.updated': '지표',
+  'report.published': '리포트',
   'source.added': '원문 추가',
   'summary.added': '요약 추가',
   'review.added': '검토',
@@ -52,3 +53,86 @@ export const EVENT_LABELS = {
 };
 
 export const eventLabel = type => EVENT_LABELS[type] || String(type || '');
+
+/* ---------------------------------------------------------------- 아바타 */
+
+/** 피클 종류. `agent.added` payload 의 kind(또는 agentType/type)로 구분한다. */
+export const AGENT_KINDS = [
+  // 실행형 AI 비서
+  { id: 'pickle', label: '피클' },
+  { id: 'cue', label: 'Cue' },
+  { id: 'muse', label: 'Muse' },
+  { id: 'vooy', label: '부이' },
+  { id: 'keyring', label: '키링' },
+  { id: 'manus', label: 'Manus' },
+  // 범용 AI·봇
+  { id: 'claude', label: 'Claude' },
+  { id: 'gpt', label: 'GPT' },
+  { id: 'gemini', label: 'Gemini' },
+  { id: 'grok', label: 'Grok' },
+  { id: 'perplexity', label: 'Perplexity' },
+  { id: 'bot', label: '봇' },
+];
+
+const KIND_ALIASES = {
+  pickle: 'pickle',
+  cue: 'cue',
+  q: 'cue',
+  queue: 'cue',
+  muse: 'muse',
+  vooy: 'vooy',
+  keyring: 'keyring',
+  manus: 'manus',
+  grok: 'grok',
+  xai: 'grok',
+  claude: 'claude',
+  anthropic: 'claude',
+  gpt: 'gpt',
+  openai: 'gpt',
+  chatgpt: 'gpt',
+  gemini: 'gemini',
+  bard: 'gemini',
+  perplexity: 'perplexity',
+  pplx: 'perplexity',
+  bot: 'bot',
+  robot: 'bot',
+  external: 'bot',
+};
+
+/** 에이전트의 종류 { id, label, cls }. 비어 있으면 피클. */
+export function agentKind(agent) {
+  const raw = String(agent?.kind ?? agent?.agentType ?? agent?.type ?? '').trim();
+  if (!raw) return { id: 'pickle', label: '피클', cls: 'pickle' };
+  const known = KIND_ALIASES[raw.toLowerCase()];
+  if (known) {
+    const found = AGENT_KINDS.find(k => k.id === known);
+    return { ...found, cls: found.id };
+  }
+  const slug = raw.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  return { id: raw, label: raw, cls: slug || 'other' };
+}
+
+/** 이름 옆에 붙는 종류 배지(피클 · Q · Claude · GPT · 봇). */
+export function kindBadge(agent) {
+  const kind = agentKind(agent);
+  return `<span class="kind-badge kind-${esc(kind.cls)}">${esc(kind.label)}</span>`;
+}
+
+/**
+ * 아바타: 이미지가 있으면 이미지, 없거나 불러오지 못하면 배지.
+ *  · 피클(기본)은 ./assets/pickle.webp 를 쓰고, 실패하면 이름 첫 글자로 떨어촘니다.
+ *  · Q·Cue·Claude·GPT·봇처럼 아이콘이 없는 종류는 종류 글자 배지(Cue·Claude·GPT·봇)를 그립니다.
+ */
+export function avatarHtml(agent) {
+  const kind = agentKind(agent);
+  const name = String(agent?.name || agent?.id || '').trim();
+  const initial = [...name][0] || '●';
+  const custom = /^\.\/assets\/[\w.-]+$/.test(agent?.avatar || '') ? agent.avatar : '';
+  const src = custom || (kind.id === 'pickle' ? './assets/pickle.webp' : '');
+  const fallbackText = kind.id === 'pickle' ? initial : kind.label;
+  const fallback = `<span class="avatar-fallback kind-${esc(kind.cls)}"${
+    src ? ' style="display:none"' : ''
+  } aria-hidden="true">${esc(fallbackText)}</span>`;
+  if (!src) return fallback;
+  return `<img src="${esc(src)}" alt="">${fallback}`;
+}

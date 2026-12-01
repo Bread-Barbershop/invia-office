@@ -1,7 +1,8 @@
 import { agentGuideText, renderConnectionSettings } from './connection-settings.js';
 import { renderDashboardView, renderLockView } from './dashboard.js';
 import { renderMonitorView } from './monitor.js';
-import { dateText, esc } from './format.js';
+import { collectReports, renderReportsView, reportAuthor, reportTypeLabel } from './reports.js';
+import { avatarHtml, dateText, esc, kindBadge } from './format.js';
 import { roomConfig as config } from './room-config.js';
 import {
   clearRoomKey,
@@ -13,6 +14,20 @@ import {
 import { readTactiqInput } from './transcript.js';
 
 const app = document.querySelector('#app');
+// 아바타 이미지가 깨지면 같은 자리의 글자 배지를 대신 보여 준다(에러 이벤트가
+// 버블되지 않아도 잡도록 캡처 단계에 건다).
+app.addEventListener(
+  'error',
+  event => {
+    const img = event.target;
+    if (!img || img.tagName !== 'IMG') return;
+    const fallback = img.nextElementSibling;
+    if (!fallback?.classList?.contains('avatar-fallback')) return;
+    img.style.display = 'none';
+    fallback.style.display = 'grid';
+  },
+  true
+);
 // Supabase 설정(site/supabase-config.js)이 있으면 서버 저장, 없으면 메모리 저장.
 const store = await createStore();
 document.title = config.name;
@@ -27,6 +42,11 @@ let state = { mode: 'memory', user: null },
   page = 'dash',
   monitorRange = 30,
   recordTab = 'raw',
+  // 리포트 탭: 날짜·유형 필터, 펼친 카드, 카드별로 고른 수정 버전.
+  reportDate = 'all',
+  reportType = 'all',
+  openReports = new Set(),
+  reportVersions = {},
   sourceId = '',
   agentId = (config.agents || [])[0]?.id || '',
   busy = false,
@@ -44,7 +64,9 @@ let agentOpen = false,
   keyBusy = false,
   masterChecking = false,
   autoNote = '',
-  autoCheckedKey = '';
+  autoCheckedKey = '',
+  // 키 발급 폼에서 고른 에이전트 종류(피클·Cue·Muse·부이·키링·Manus·Claude·GPT·Gemini·Grok·Perplexity·봇).
+  issueKind = 'pickle';
 
 const keyUi = () => ({
   agentOpen,
@@ -59,6 +81,7 @@ const keyUi = () => ({
   busy: keyBusy,
   endpoint: publicConfig() || {},
   roomUrl: globalThis.location?.href || '',
+  agentKindChoice: issueKind,
 });
 
 const id = () => crypto.randomUUID();
@@ -93,10 +116,7 @@ const nameOf = target => {
   if (found) return found.name;
   return UUIDISH.test(String(target || '')) ? '알 수 없는 피클' : String(target ?? '');
 };
-const avatar = a =>
-  /^\.\/assets\/[\w.-]+$/.test(a?.avatar || '')
-    ? `<img src="${esc(a.avatar)}" alt="">`
-    : '<span class="avatar-fallback">●</span>';
+const avatar = a => avatarHtml(a);
 const options = (items, value, label) =>
   items
     .map(x => `<option value="${esc(value(x))}">${esc(label(x))}</option>`)
@@ -138,6 +158,17 @@ function summarizeEvent(e) {
       return `${nameOf(p.agentId)} 완료: ${p.summary || p.taskId || ''}`;
     case 'metrics.updated':
       return `${p.label || p.source || '지표'} 업데이트`;
+    case 'report.published': {
+      const meta = [
+        reportTypeLabel(p.report_type),
+        p.report_date || String(e.createdAt || '').slice(0, 10),
+        p.slot_time,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const who = reportAuthor(p.created_by, e.actorId);
+      return `${who} 리포트: ${meta}${p.title ? ` — ${p.title}` : ''}`;
+    }
     case 'meeting.created':
       return `회의: ${p.title || ''}`;
     case 'source.added':
@@ -609,6 +640,7 @@ function render() {
   const navItems = [
     ['dash', '대시보드'],
     ['monitor', '관제'],
+    ['reports', '리포트'],
     ['room', '회의실'],
     ['records', '원문·요약'],
     ['settings', '설정'],
@@ -639,6 +671,17 @@ function render() {
          metrics,
          history: allType('metrics.updated'),
          range: monitorRange,
+       })
+     : ''
+ }
+ ${
+   page === 'reports'
+     ? renderReportsView({
+         reports: collectReports(allType('report.published')),
+         date: reportDate,
+         type: reportType,
+         open: openReports,
+         versions: reportVersions,
        })
      : ''
  }
@@ -693,6 +736,13 @@ app.addEventListener('change', e => {
     agentId = e.target.value;
     render();
   }
+  if (e.target.id === 'report-date') {
+    reportDate = e.target.value || 'all';
+    render();
+  }
+  if (e.target.name === 'agentKind' && e.target.closest('#issue-agent-form')) {
+    issueKind = e.target.value || 'pickle';
+  }
 });
 
 app.addEventListener('click', async e => {
@@ -740,6 +790,36 @@ app.addEventListener('click', async e => {
   const rangeBtn = e.target.closest('[data-range]');
   if (rangeBtn) {
     monitorRange = Number(rangeBtn.dataset.range) === 7 ? 7 : 30;
+    render();
+    return;
+  }
+  const reportTypeBtn = e.target.closest('[data-report-type]');
+  if (reportTypeBtn) {
+    reportType = reportTypeBtn.dataset.reportType || 'all';
+    render();
+    return;
+  }
+  const reportOpen = e.target.closest('[data-report-open]');
+  if (reportOpen) {
+    const key = reportOpen.dataset.reportOpen || '';
+    if (openReports.has(key)) openReports.delete(key);
+    else openReports.add(key);
+    render();
+    return;
+  }
+  const reportVersionBtn = e.target.closest('[data-report-version]');
+  if (reportVersionBtn) {
+    const key = reportVersionBtn.dataset.reportKey || '';
+    const sequence = Number(reportVersionBtn.dataset.reportVersion);
+    if (key && Number.isFinite(sequence))
+      reportVersions = { ...reportVersions, [key]: sequence };
+    openReports.add(key);
+    render();
+    return;
+  }
+  if (e.target.closest('[data-report-reset]')) {
+    reportDate = 'all';
+    reportType = 'all';
     render();
     return;
   }
@@ -807,6 +887,7 @@ app.addEventListener('click', async e => {
       secret: issuedKey.secret,
       endpoint: publicConfig() || {},
       roomUrl: globalThis.location?.href || '',
+      kind: issuedKey.agentKind || 'pickle',
     });
     try {
       await navigator.clipboard.writeText(text);
@@ -1016,7 +1097,9 @@ app.addEventListener('submit', async e => {
       render();
       try {
         const created = await store.issueKey({ adminKey, kind, id: keyId, label });
-        issuedKey = created;
+        const agentKindValue =
+          kind === 'agent' ? String(d.get('agentKind') || issueKind || 'pickle') : '';
+        issuedKey = kind === 'agent' ? { ...created, agentKind: agentKindValue } : created;
         keyRows = await store.listKeys(adminKey);
         status(
           `${kind === 'agent' ? '에이전트' : ''} 키 '${created.id}'를 발급했습니다. 이 값은 화면에서 한 번만 보입니다.`

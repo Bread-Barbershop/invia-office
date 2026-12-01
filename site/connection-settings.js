@@ -17,6 +17,24 @@
  * 어떤 키도 화면에 다시 그리지 않는다(입력칸은 항상 비어 있다).
  * 발급한 평문 키만 "이번 한 번" 박스에 보여 준다.
  */
+import { AGENT_KINDS } from './format.js';
+
+/** 발급 폼의 에이전트 종류 선택지. format.js 의 AGENT_KINDS 와 같은 목록을 쓴다. */
+const AGENT_KIND_OPTIONS = AGENT_KINDS.map(k => ({
+  id: k.id,
+  label: k.id === 'bot' ? '기타 봇' : k.label,
+}));
+
+const agentKindOptionHtml = selected =>
+  AGENT_KIND_OPTIONS.map(
+    k =>
+      `<option value="${k.id}"${k.id === selected ? ' selected' : ''}>${k.label}(${k.id})</option>`
+  ).join('');
+
+const kindLabelOf = id => {
+  const found = AGENT_KINDS.find(k => k.id === id);
+  return found ? found.label : String(id || '피클');
+};
 const esc = (x = '') =>
   String(x).replace(
     /[&<>"']/g,
@@ -62,9 +80,13 @@ export function agentGuideText({
   secret = '',
   endpoint = {},
   roomUrl = '',
+  kind = 'pickle',
 } = {}) {
   const agentId = id || '<에이전트 ID>';
   const name = label || agentId;
+  // 명령 한 줄 안에 넣으므로 따옴표·역슬래시는 빼 둔다.
+  const jsonSafe = value => String(value ?? '').replace(/["'\\]/g, '');
+  const agentKind = String(kind || 'pickle').trim() || 'pickle';
   const secretLine = secret
     ? secret
     : '(이미 발급된 키 · 화면에는 다시 보이지 않습니다. 같은 ID로 다시 발급하면 새 키로 교체됩니다)';
@@ -76,6 +98,7 @@ export function agentGuideText({
     '● 에이전트 키 (이 메시지에서 한 번만 보입니다 · 비밀번호처럼 다루세요)',
     `AGENT_KEY=${secretLine}`,
     `에이전트 ID: ${agentId}`,
+    `에이전트 종류(kind): ${kindLabelOf(agentKind)} (${agentKind})`,
   ];
   if (label && label !== agentId) lines.push(`표시 이름: ${label}`);
   lines.push(
@@ -99,7 +122,9 @@ export function agentGuideText({
     '',
     '● 첫 연결 때 좌석에 자신을 표시 (한 번만)',
     '# 키만 발급한 상태에서는 화면에 보이지 않습니다. 실제로 연결한 뒤 이 이벤트를 남기면 카드가 생깁니다.',
-    `sh scripts/room-poll.sh --append agent.added '{"id":"${agentId}","name":"${name}","role":"<역할>"}'`,
+    `sh scripts/room-poll.sh --append agent.added '{"id":"${jsonSafe(
+      agentId
+    )}","name":"${jsonSafe(name)}","role":"<역할>","kind":"${jsonSafe(agentKind)}"}'`,
     '',
     '● 대시보드에 상태·완료 알리기',
     `sh scripts/room-poll.sh --append agent.status '{"agentId":"${agentId}","status":"작업 중","message":"<지금 하는 일>"}'`,
@@ -196,6 +221,7 @@ function issuedBox(ui) {
           secret: issued.secret,
           endpoint,
           roomUrl: ui.roomUrl,
+          kind: issued.agentKind || 'pickle',
         })
       : '';
   return `<div class="issued-key" role="status">
@@ -265,6 +291,9 @@ function agentPanel(ui) {
       <h5>새 에이전트 키 발급</h5>
       <label>에이전트 ID <small>영문 소문자·숫자·- _ . (예: pickle, muse)</small><input name="id" maxlength="64" pattern="[a-z0-9][a-z0-9._\\\\-]{0,63}" required placeholder="예: pickle" /></label>
       <label>표시 이름 <small>비워 두면 ID와 같습니다</small><input name="label" maxlength="80" placeholder="예: 피클(총괄)" /></label>
+      <label>에이전트 종류 <small>카드 이름 옆 배지와 기본 아이콘을 정합니다</small><select name="agentKind">${agentKindOptionHtml(
+        ui.agentKindChoice || 'pickle'
+      )}</select></label>
       <div class="key-actions"><button class="primary" type="submit" ${ui.busy ? 'disabled' : ''}>에이전트 키 발급</button></div>
       <p class="key-state">발급한 키는 한 번만 보입니다. 같은 ID로 다시 발급하면 그 에이전트의 기존 키가 교체됩니다.</p>
     </form>
