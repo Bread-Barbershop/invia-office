@@ -2221,8 +2221,8 @@ h2 {
   font-size: 9px;
 }
 .avatar-fallback.kind-gpt {
-  background: #dff0e8;
-  color: #25604a;
+  background: #e8e8e8;
+  color: #262626;
   font-size: 11px;
 }
 .avatar-fallback.kind-bot {
@@ -2252,8 +2252,8 @@ h2 {
   color: #8a4a1c;
 }
 .kind-badge.kind-gpt {
-  background: #dff0e8;
-  color: #25604a;
+  background: #e8e8e8;
+  color: #262626;
 }
 .kind-badge.kind-bot {
   background: #ececec;
@@ -2278,13 +2278,13 @@ h2 {
   color: #2b4a86;
 }
 .avatar-fallback.kind-muse {
-  background: #f7e3ea;
-  color: #8b4761;
+  background: #e3eefd;
+  color: #1a5bb8;
   font-size: 10px;
 }
 .avatar-fallback.kind-vooy {
-  background: #fbecd9;
-  color: #8a5520;
+  background: #dcf7ef;
+  color: #0d7a63;
   font-size: 10px;
 }
 .avatar-fallback.kind-keyring {
@@ -2303,12 +2303,12 @@ h2 {
   font-size: 7.5px;
 }
 .kind-badge.kind-muse {
-  background: #f7e3ea;
-  color: #8b4761;
+  background: #e3eefd;
+  color: #1a5bb8;
 }
 .kind-badge.kind-vooy {
-  background: #fbecd9;
-  color: #8a5520;
+  background: #dcf7ef;
+  color: #0d7a63;
 }
 .kind-badge.kind-keyring {
   background: #f6e9e1;

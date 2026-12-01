@@ -7,35 +7,35 @@ export const roomConfig = {
 
   // 화면에 늘 보여 줄 에이전트입니다. 실제 에이전트가 agent.added 이벤트로 입장하면
   // 같은 id 의 값이 이벤트 내용으로 바뀌고, 이벤트로만 입장한 에이전트도 함께 보입니다.
-  // 여기에 avatar 를 지정해 두면 이벤트의 아바타보다 이 값이 우선합니다(팀 로스터의 얼굴 고정).
   agents: [
     {
       id: 'pickle',
       name: '이명박',
       role: '총괄·매니저',
       owner: '',
-      avatar: './assets/pickle-leader.webp',
+      avatar: './assets/pickle.webp',
     },
     {
       id: 'instapickle',
       name: '프리지아',
       role: '홍보·마케팅',
       owner: '',
-      avatar: './assets/pickle-flower.webp',
+      avatar: './assets/muse.webp',
     },
     {
       id: 'ganu3',
-      name: '머스크',
+      name: '가누3호',
       role: '개발·QA',
       owner: '',
-      avatar: './assets/pickle-clover.webp',
+      avatar: './assets/dots.webp',
     },
     {
       id: 'hanmuncheol',
       name: '한문철',
       role: '분석·리포트',
+      kind: 'claude',
       owner: '',
-      avatar: './assets/pickle-analyst.webp',
+      avatar: '',
     },
   ],
 

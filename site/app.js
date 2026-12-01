@@ -114,14 +114,7 @@ function agents() {
     (config.agents || []).filter(a => a?.id).map(a => [a.id, { ...a }])
   );
   for (const e of events) {
-    if (e.type === 'agent.added' && e.payload?.id) {
-      // 좌석에 아바타를 지정해 두었으면 그 팀의 얼굴을 우선한다(이벤트는 이름·역할·종류만 갱신).
-      const listed = map.get(e.payload.id);
-      map.set(
-        e.payload.id,
-        listed?.avatar ? { ...e.payload, avatar: listed.avatar } : e.payload
-      );
-    }
+    if (e.type === 'agent.added' && e.payload?.id) map.set(e.payload.id, e.payload);
     if (e.type === 'agent.removed' && e.payload?.id) map.delete(e.payload.id);
   }
   return [...map.values()];
