@@ -114,10 +114,12 @@ export function parseCharges(jsonl) {
     }
     // 구독료(Purchase)는 크레딧과 별개라 인프라 사용액에서 뺀다.
     if (row.ChargeCategory && row.ChargeCategory !== 'Usage') continue;
-    const cost = Number(row.BilledCost ?? row.EffectiveCost ?? 0);
+    // Pro 크레딧이 적용된 행은 BilledCost 가 0 으로 내려온다(실제 사용액은 EffectiveCost).
+    const cost = Number(row.EffectiveCost ?? row.BilledCost ?? 0);
     if (!Number.isFinite(cost) || cost === 0) continue;
     const date = String(row.ChargePeriodStart || '').slice(0, 10);
-    const name = String(row.SkuId || row.ServiceName || '기타');
+    // 항목명은 제품 ID(prod_...) 대신 사람이 읽는 ServiceName 을 먼저 쓴다.
+    const name = String(row.ServiceName || row.SkuId || '기타');
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) byDay.set(date, (byDay.get(date) || 0) + cost);
     byMetric.set(name, (byMetric.get(name) || 0) + cost);
   }
@@ -208,6 +210,15 @@ async function selfTest() {
       .join('\n')
   );
   const [vercel, invitations] = buildPayloads({ analytics, charges, creditLimit: 20 });
+  // 회귀(한문철 @gim634 제보) — Pro 크레딧 적용 행은 BilledCost 가 0 으로 내려온다.
+  const credit = parseCharges(
+    [
+      { ChargeCategory: 'Usage', BilledCost: 0, EffectiveCost: 16.41, ChargePeriodStart: '2026-12-01T00:00:00.000Z', SkuId: 'prod_AbC123', ServiceName: 'Fluid Active CPU' },
+      { ChargeCategory: 'Usage', BilledCost: 0.5, ChargePeriodStart: '2026-12-01T00:00:00.000Z', SkuId: 'prod_NoName' },
+    ]
+      .map(row => JSON.stringify(row))
+      .join('\n')
+  );
   const checks = [
     [charges.items.reduce((s, i) => s + i.amount, 0) === 4.25, '구독료(Purchase) 제외 합계 4.25'],
     [charges.daily[0].date === '2026-11-30', '일별 날짜 정규화'],
@@ -215,6 +226,10 @@ async function selfTest() {
     [invitations.links.length === 1 && invitations.links[0].path === '/i/7bUH', '/i/ 링크만 남김'],
     [vercel.items[0].value === '158', '최근 7일 페이지뷰 합'],
     [JSON.stringify(vercel).includes('Build CPU Minutes'), '항목 이름 보존'],
+    [credit.items.find(i => i.label === 'Fluid Active CPU')?.amount === 16.41, 'BilledCost 0 이어도 EffectiveCost 로 집계'],
+    [credit.daily[0]?.amount === 16.91, '크레딧 적용 행까지 일별 합계에 포함'],
+    [credit.items.every(i => i.label !== 'prod_AbC123'), '항목명은 ServiceName 우선(제품 ID 대신)'],
+    [credit.items.find(i => i.label === 'prod_NoName')?.amount === 0.5, 'ServiceName 없으면 SkuId 로 대체'],
   ];
   let failed = 0;
   for (const [ok, msg] of checks) {
