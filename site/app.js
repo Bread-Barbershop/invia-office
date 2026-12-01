@@ -537,7 +537,7 @@ function seatsHtml(selectedStatus) {
         const last = events
           .filter(e => e.payload?.agentId === a.id && e.type === 'agent.status')
           .at(-1);
-        const meta = [a.role, a.owner]
+        const meta = [a.role, a.owner && a.owner !== a.name ? a.owner : '']
           .map(x => String(x || '').trim())
           .filter(Boolean)
           .join(' · ');
