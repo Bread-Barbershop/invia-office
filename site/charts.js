@@ -198,15 +198,20 @@ export function barChart({ labels = [], values = [], height = 170, ariaLabel = '
   )}" preserveAspectRatio="xMidYMid meet">${grid}${bars}</svg>`;
 }
 
-/** 월 누적 사용량 게이지(반원 호). */
-export function gauge({ value = 0, max = 1, label = '', sub = '', unit = '$' } = {}) {
+/** 월 누적 사용량 게이지(반원 호).
+ *  unit  : '$' 면 달러, 그 밖에는 숫자 뒤에 그대로 붙는 단위(예: 'MB')
+ *  format: 값 표시를 직접 바꿀 때 넘기는 함수 (value|max) => string
+ */
+export function gauge({ value = 0, max = 1, label = '', sub = '', unit = '$', format = null } = {}) {
   const v = num(value);
   const m = num(max);
   const pct = m > 0 ? Math.min(100, Math.max(0, (v / m) * 100)) : 0;
   const r = 80;
   const len = Math.PI * r;
-  const shown = unit === '$' ? fmtUsd(v) : fmtInt(v);
-  const shownMax = unit === '$' ? fmtUsd(m) : fmtInt(m);
+  const base = n => (unit === '$' ? fmtUsd(n) : unit ? `${fmtInt(n)}${unit}` : fmtInt(n));
+  const fmt = typeof format === 'function' ? format : base;
+  const shown = fmt(v);
+  const shownMax = fmt(m);
   const color = pct >= 90 ? '#b0574f' : pct >= 70 ? '#c07a35' : CHART_COLORS[0];
   return `<svg class="chart-svg gauge-svg" data-chart="gauge" data-percent="${pct.toFixed(
     1

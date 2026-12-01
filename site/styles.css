@@ -83,6 +83,38 @@ footer {
   height: 33px;
   border-radius: 9px;
 }
+/* 헤더 브랜드: 공식 INVIA 로고(워드마크) + 작은 Office 서브텍스트 */
+.brand .brand-logo {
+  display: block;
+  width: auto;
+  height: 27px;
+  border-radius: 0;
+}
+.brand-sub {
+  padding-left: 10px;
+  margin-left: 2px;
+  border-left: 1px solid #d8d2bd;
+  font:
+    600 11px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7b7f63;
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 .brand b {
   color: #4a552f;
   font:
@@ -721,6 +753,15 @@ h2 {
     width: 28px;
     height: 28px;
   }
+  .brand .brand-logo {
+    width: auto;
+    height: 21px;
+  }
+  .brand-sub {
+    padding-left: 7px;
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
   .top-right {
     flex: 0 0 auto;
     flex-direction: row;
@@ -963,6 +1004,24 @@ h2 {
   border-radius: 11px;
   object-fit: cover;
   background: #f5e8d0;
+}
+.lock-brand .lock-logo {
+  width: auto;
+  height: 30px;
+  border-radius: 0;
+  object-fit: contain;
+  background: none;
+}
+.lock-brand .lock-sub {
+  padding-left: 11px;
+  border-left: 1px solid #d8d2bd;
+  font:
+    600 12px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7b7f63;
 }
 .lock-card h1 {
   font-size: clamp(23px, 5vw, 30px);
@@ -1346,12 +1405,30 @@ h2 {
   }
 }
 @media (max-width: 640px) {
+  /* 폰에서도 요약 4칸은 2×2 가 아니라 가로 4칸 한 줄 — 360~430px 에서 라벨이 줄바꿈·깨짐 없이 서도록 */
   .dash-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .dash-stats > div {
+    padding: 7px 5px 6px;
+    border-radius: 11px;
+    text-align: center;
+    min-width: 0;
+  }
+  .dash-stats small {
+    font-size: clamp(10px, 2.7vw, 11.5px);
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .dash-stats b {
-    font-size: 22px;
+    font-size: clamp(16px, 4.4vw, 19px);
+    line-height: 1.2;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
   }
   .agents {
     grid-template-columns: minmax(0, 1fr);

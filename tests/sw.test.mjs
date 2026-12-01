@@ -17,6 +17,9 @@ import vm from 'node:vm';
 const ORIGIN = 'https://office.invia.co.kr';
 const SW_URL = `${ORIGIN}/sw.js`;
 const SOURCE = await readFile(new URL('../site/sw.js', import.meta.url), 'utf8');
+// 캐시 이름은 sw.js 의 VERSION 에서 읽는다(v2 로 올려도 테스트가 따라간다).
+const VERSION = /const VERSION = '([^']+)'/.exec(SOURCE)?.[1] || 'v1';
+const SHELL_CACHE = `invia-office-shell-${VERSION}`;
 
 const keyOf = (target) => new URL(typeof target === 'string' ? target : target.url).href;
 
@@ -150,7 +153,7 @@ test('install 은 셸을 미리 받아 두고 skipWaiting 을 부른다', async 
   const worker = loadWorker(online());
   await worker.dispatch('install');
   assert.equal(worker.calls.skipWaiting, 1);
-  const shell = await worker.caches.open('invia-office-shell-v1');
+  const shell = await worker.caches.open(SHELL_CACHE);
   const urls = (await shell.keys()).map((request) => request.url);
   assert.ok(urls.includes(`${ORIGIN}/`), 'start_url 이 캐시에 있어야 한다');
   assert.ok(urls.includes(`${ORIGIN}/index.html`));
@@ -162,7 +165,7 @@ test('install 은 셸을 미리 받아 두고 skipWaiting 을 부른다', async 
 test('앱 셸은 Network-First — 온라인이면 네트워크 응답을 쓰고 캐시를 갱신한다', async () => {
   // 미리 옛 화면을 캐시에 넣어 둔 상태를 만든다.
   const worker = loadWorker(online('new-build'));
-  const shell = await worker.caches.open('invia-office-shell-v1');
+  const shell = await worker.caches.open(SHELL_CACHE);
   await shell.put(`${ORIGIN}/`, basicResponse('old-build'));
 
   const { intercepted, response } = await hit(worker, '/', { mode: 'navigate' });
@@ -174,7 +177,7 @@ test('앱 셸은 Network-First — 온라인이면 네트워크 응답을 쓰고
 
 test('앱 셸은 네트워크가 죽었을 때만 캐시로 폴백한다', async () => {
   const worker = loadWorker(offline());
-  const shell = await worker.caches.open('invia-office-shell-v1');
+  const shell = await worker.caches.open(SHELL_CACHE);
   await shell.put(`${ORIGIN}/`, basicResponse('offline-shell'));
 
   // 쿼리스트링이 붙은 화면 이동도 같은 셸로 응답한다.
@@ -226,9 +229,9 @@ test('assets/ 이미지는 Cache-First — 두 번째부터 네트워크를 타�
 test('activate 는 이전 버전 캐시를 지우고 clients.claim 을 부른다', async () => {
   const worker = loadWorker(online());
   await worker.caches.open('invia-office-shell-v0');
-  await worker.caches.open('invia-office-shell-v1');
+  await worker.caches.open(SHELL_CACHE);
   await worker.dispatch('activate');
   assert.equal(worker.calls.claim, 1);
   const names = await worker.caches.keys();
-  assert.deepEqual(names, ['invia-office-shell-v1'], '현재 버전만 남는다');
+  assert.deepEqual(names, [SHELL_CACHE], '현재 버전만 남는다');
 });

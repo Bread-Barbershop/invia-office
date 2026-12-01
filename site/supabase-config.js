@@ -1,5 +1,5 @@
 /**
- * INVIA 피클 대시보드의 Supabase 연결 설정입니다. 공개 파일입니다.
+ * INVIA 오피스의 Supabase 연결 설정입니다. 공개 파일입니다.
  *
  * 넣어도 되는 것: Project URL 과 publishable(anon) 키.
  *   publishable 키는 공개되어도 되며, 실제 방어는 DB의 RLS·함수 권한이 합니다.

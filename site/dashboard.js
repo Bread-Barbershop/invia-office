@@ -31,12 +31,10 @@ export function renderLockView({ config, mode = 'memory', error = '', notice = '
         : '';
   return `<section class="lock">
     <div class="lock-card">
-      <div class="lock-brand">${avatar(
-        config.agents?.[0] || { avatar: './assets/pickle.webp' }
-      )}<span>${esc(config.name)}</span></div>
+      <div class="lock-brand"><img class="lock-logo" src="./assets/invia-logo.svg" alt="INVIA" width="552" height="136" /><span class="lock-sub">Office</span></div>
       <small>ENTER KEY</small>
-      <h1>대시보드에 입장해 주세요.</h1>
-      <p>팀에서 받은 입장키를 넣으면 피클 현황·지시·관제가 열립니다. 키는 이 브라우저에만 저장됩니다.</p>
+      <h1>오피스에 입장해 주세요.</h1>
+      <p>팀에서 받은 입장키를 넣으면 에이전트 현황·지시·관제가 열립니다. 키는 이 브라우저에만 저장됩니다.</p>
       <form id="unlock-form" class="lock-form">
         <label for="room-key">입장키</label>
         <input id="room-key" name="roomKey" type="password" autocomplete="off" spellcheck="false" placeholder="입장키를 붙여넣으세요" />
@@ -114,7 +112,7 @@ export function renderAgentDetail(a, { openTask } = {}) {
 
 function taskList(tasks) {
   if (!tasks.length)
-    return '<p class="empty">열린 지시가 없습니다. 아래에서 피클에게 일을 맡겨 보세요.</p>';
+    return '<p class="empty">진행 지시가 없습니다. 아래에서 에이전트에게 일을 맡겨 보세요.</p>';
   return `<ul class="task-list">${tasks
     .map(
       t => `<li>
@@ -207,37 +205,37 @@ export function renderDashboardView({
   for (const t of tasks) for (const id of t.targets || []) openByAgent.set(id, t);
   const cards = agentList.length
     ? agentList.map(a => agentCard(a, openByAgent.get(a.id))).join('')
-    : '<p class="empty">아직 입장한 피클이 없습니다. 설정 → 에이전트 입장하기에서 입장키를 발급해 피클을 연결하세요.</p>';
+    : '<p class="empty">아직 입장한 에이전트가 없습니다. 설정 → 에이전트 입장하기에서 입장키를 발급해 에이전트를 연결하세요.</p>';
 
   return `<section class="dash">
     <div class="dash-stats">
       <div><small>작업 중</small><b>${counts.working ?? 0}</b></div>
       <div><small>대기</small><b>${counts.idle ?? 0}</b></div>
-      <div><small>열린 지시</small><b>${counts.openTasks ?? 0}</b></div>
-      <div><small>피클</small><b>${agentList.length}</b></div>
+      <div><small>진행 지시</small><b>${counts.openTasks ?? 0}</b></div>
+      <div><small>에이전트</small><b>${agentList.length}</b></div>
     </div>
 
-    <div class="subhead"><h2>피클 현황</h2><span>상태는 피클이 <code>agent.status</code>로 직접 올립니다</span></div>
+    <div class="subhead"><h2>에이전트 현황</h2><span>상태는 에이전트가 <code>agent.status</code>로 직접 올립니다</span></div>
     <div class="agents">${cards}</div>
 
     <section class="panel task-panel">
-      <h2>피클에게 지시하기</h2>
-      <p>남긴 지시는 <code>task.assigned</code> 이벤트로 저장되고, 대상 피클이 폴링에서 바로 읽습니다. <code>@</code>를 입력하면 피클을 골라 멘션할 수 있습니다.</p>
+      <h2>에이전트에게 지시하기</h2>
+      <p>남긴 지시는 <code>task.assigned</code> 이벤트로 저장되고, 대상 에이전트가 폴링에서 바로 읽습니다. <code>@</code>를 입력하면 에이전트를 골라 멘션할 수 있습니다.</p>
       <form id="task-form">
         <label class="grow">지시 내용
           <textarea name="text" rows="3" required maxlength="2000" placeholder="예: @이명박 오늘 17시까지 네이버 블로그 원고 초안 올려줘"></textarea>
         </label>
-        <p class="task-hint"><code>@</code>로 대상 선택 · 멘션이 없거나 <code>@전체</code>면 전체 피클에게 갑니다 · 카드를 누르면 상세가 열리고 거기서 <code>@지시하기</code>로 이어집니다</p>
+        <p class="task-hint"><code>@</code>로 대상 선택 · 멘션이 없거나 <code>@전체</code>면 전체 에이전트에게 갑니다 · 카드를 누르면 상세가 열리고 거기서 <code>@지시하기</code>로 이어집니다</p>
         <button class="primary">지시 남기기</button>
       </form>
     </section>
 
     <section class="panel">
-      <h2>열린 지시 <small>${tasks.length}건</small></h2>
+      <h2>진행 지시 <small>${tasks.length}건</small></h2>
       ${taskList(tasks)}
     </section>
 
-    <div class="subhead"><h2>서비스·개발 관제</h2><span>피클이 주기적으로 올리는 <code>metrics.updated</code></span></div>
+    <div class="subhead"><h2>서비스·개발 관제</h2><span>에이전트가 주기적으로 올리는 <code>metrics.updated</code></span></div>
     ${metricsSection(metrics)}
 
     <section class="panel">

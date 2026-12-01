@@ -1,12 +1,12 @@
 // 공개 파일입니다. 비밀 키나 개인 정보를 넣지 마세요.
-// 팀에 맞게 이름·피클 목록·관제 항목을 바꾸세요. 이 파일 하나로 화면이 바뀝니다.
+// 팀에 맞게 이름·에이전트 목록·관제 항목을 바꾸세요. 이 파일 하나로 화면이 바뀝니다.
 export const roomConfig = {
-  name: 'INVIA 피클 대시보드',
-  tagline: 'AI 피클 팀의 현황·지시·관제를 한 화면에서',
+  name: 'INVIA 오피스',
+  tagline: 'AI 에이전트 팀의 현황 · 지시 · 관제를 한 화면에서',
   hero: './assets/room.webp',
 
-  // 화면에 늘 보여 줄 피클입니다. 실제 피클이 agent.added 이벤트로 입장하면
-  // 같은 id 의 값이 이벤트 내용으로 바뀌고, 이벤트로만 입장한 피클도 함께 보입니다.
+  // 화면에 늘 보여 줄 에이전트입니다. 실제 에이전트가 agent.added 이벤트로 입장하면
+  // 같은 id 의 값이 이벤트 내용으로 바뀌고, 이벤트로만 입장한 에이전트도 함께 보입니다.
   agents: [
     {
       id: 'pickle',
@@ -45,5 +45,6 @@ export const roomConfig = {
     { id: 'vercel-invitations', label: '초대장 링크' },
     { id: 'threads', label: 'Threads' },
     { id: 'github', label: 'GitHub' },
+    { id: 'supabase', label: 'Supabase' },
   ],
 };

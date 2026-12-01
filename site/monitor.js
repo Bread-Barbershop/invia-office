@@ -43,6 +43,10 @@ const KEY_LABELS = {
   reach: '도달',
   cost: '비용($)',
   spend: '비용($)',
+  events: '이벤트',
+  requests: 'API 요청',
+  apiRequests: 'API 요청',
+  dbBytes: 'DB 용량',
 };
 
 /** 그래프에 먼저 올릴 계열 순서. */
@@ -62,6 +66,8 @@ const KEY_ORDER = [
   'linkClicks',
   'profileViews',
   'followers',
+  'requests',
+  'events',
 ];
 
 const labelOf = (key, labels = {}) =>
@@ -182,11 +188,23 @@ function itemsRow(items) {
     .join('')}</ul>`;
 }
 
-/** 비용: 게이지 + 항목별 막대 + 일별 사용액 막대. */
+/** cost.unit 에 맞는 값 표기. 없거나 '$' 면 달러. */
+function unitFormatter(unit) {
+  const u = String(unit ?? '').trim();
+  if (!u || u === '$') return fmtUsd;
+  if (u === 'MB' || u === 'GB' || u === 'KB') {
+    return n => `${n >= 100 ? Math.round(n) : Math.round(n * 10) / 10} ${u}`;
+  }
+  return n => `${fmtInt(n)}${u}`;
+}
+
+/** 비용·용량: 게이지 + 항목별 막대 + 일별 사용액 막대. */
 function costBlock(cost, points, range) {
   if (!cost || typeof cost !== 'object') return '';
   const used = toNumber(cost.used);
   const limit = toNumber(cost.limit);
+  const unit = String(cost.unit ?? '').trim();
+  const fmtAmount = unitFormatter(unit);
   const items = Array.isArray(cost.items) ? cost.items.filter(Boolean) : [];
   const costPoints = sliceRange(
     points.filter(p => typeof p.cost === 'number'),
@@ -204,13 +222,19 @@ function costBlock(cost, points, range) {
       <h3>${esc(cost.label || '이번 달 사용량')}</h3>
       ${
         Number.isFinite(used) && Number.isFinite(limit) && limit > 0
-          ? gauge({ value: used, max: limit, label: cost.label || '사용량', sub: cost.period || '' })
+          ? gauge({
+              value: used,
+              max: limit,
+              label: cost.label || '사용량',
+              sub: cost.period || '',
+              format: fmtAmount,
+            })
           : `<p class="empty">사용액 기준이 없습니다.</p>`
       }
       ${cost.note ? `<p class="monitor-note">${esc(cost.note)}</p>` : ''}
     </div>
     <div class="monitor-card">
-      <h3>항목별 사용액</h3>
+      <h3>${esc(cost.itemsLabel || (unit && unit !== '$' ? `항목별 ${unit}` : '항목별 사용액'))}</h3>
       ${
         top.length
           ? `<ul class="cost-items">${top
@@ -223,7 +247,7 @@ function costBlock(cost, points, range) {
               2,
               Math.round((item.amount / (maxAmount || 1)) * 100)
             )}%"></i></span>
-            <b>${esc(fmtUsd(item.amount))}</b>
+            <b>${esc(fmtAmount(item.amount))}</b>
           </li>`
               )
               .join('')}</ul>${rest > 0 ? `<p class="monitor-note">외 ${rest}개 항목</p>` : ''}`
@@ -380,7 +404,7 @@ function sourceBlock(entry, entries, range) {
 function howTo() {
   return `<section class="panel">
     <h2>추이를 올리는 방법</h2>
-    <p>피클이 <code>metrics.updated</code> 이벤트에 <code>series</code>·<code>links</code>를 담아 보내면 이 화면에 그래프가 그려집니다. Vercel·Threads·GitHub 무엇이든 <code>source</code>만 다르면 됩니다.</p>
+    <p>에이전트가 <code>metrics.updated</code> 이벤트에 <code>series</code>·<code>links</code>를 담아 보내면 이 화면에 그래프가 그려집니다. Vercel·Threads·GitHub 무엇이든 <code>source</code>만 다르면 됩니다.</p>
     <pre>sh scripts/room-poll.sh --append metrics.updated '{"source":"threads","label":"Threads","series":[{"date":"2026-11-30","views":17290,"reactions":110,"followers":12},{"date":"2026-12-01","views":18120,"reactions":118,"followers":13}],"seriesLabels":{"views":"조회수","reactions":"반응","followers":"팔로워"},"items":[{"label":"30일 조회","value":"18,120"}]}'</pre>
     <p class="key-state">초대장 링크는 <code>links</code>에 <code>[{path,title,visits,pageviews,firstSeen,series}]</code>, 비용은 <code>cost</code>에 <code>{used,limit,items}</code>를 넣습니다. 자세한 규격은 README의 <a href="#관제-추이-그래프">관제 추이 그래프</a>를 보세요.</p>
   </section>`;
@@ -435,7 +459,7 @@ export function renderMonitorView({ history = [], metrics = [], range = 30, conf
         <button type="button" data-range="7" aria-pressed="${range === 7 ? 'true' : 'false'}">최근 7일</button>
         <button type="button" data-range="30" aria-pressed="${range === 30 ? 'true' : 'false'}">최근 30일</button>
       </div>
-      <span class="monitor-hint">${esc(String(sources.length))}개 소스 · 피클이 <code>metrics.updated</code>로 올린 값</span>
+      <span class="monitor-hint">${esc(String(sources.length))}개 소스 · 에이전트가 <code>metrics.updated</code>로 올린 값</span>
     </div>
     ${fallback}
     ${blocks}

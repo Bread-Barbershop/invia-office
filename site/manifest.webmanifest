@@ -1,7 +1,7 @@
 {
-  "name": "INVIA 피클 오피스",
+  "name": "INVIA 오피스",
   "short_name": "INVIA 오피스",
-  "description": "AI 피클(에이전트) 팀의 현황·지시·관제를 한 화면에서 보는 INVIA 피클 오피스 대시보드.",
+  "description": "AI 에이전트 팀의 현황 · 지시 · 관제를 한 화면에서 보는 INVIA 오피스.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "./",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#fbf8ee",
-  "theme_color": "#4b603b",
+  "theme_color": "#fbf8ee",
   "icons": [
     {
       "src": "./assets/icon-192.png",

@@ -38,8 +38,8 @@ export function agoText(x) {
 /** 이벤트 타입 → 화면에 쓰는 짧은 이름 */
 export const EVENT_LABELS = {
   'meeting.created': '회의 등록',
-  'agent.added': '피클 입장',
-  'agent.removed': '피클 나감',
+  'agent.added': '에이전트 입장',
+  'agent.removed': '에이전트 나감',
   'agent.status': '상태 변경',
   'agent.message': '메시지',
   'task.assigned': '지시',

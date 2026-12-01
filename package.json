@@ -6,7 +6,7 @@
   "description": "Open-source AI Agent Team Dashboard & Meeting Room (Static + Supabase)",
   "license": "MIT",
   "scripts": {
-    "check": "node --check site/sw.js && node --check site/app.js && node --check site/dashboard.js && node --check site/charts.js && node --check site/monitor.js && node --check site/reports.js && node --check site/format.js && node --check site/store.js && node --check site/store.supabase.js && node --check site/connection-settings.js && node --check site/transcript.js && node --check site/room-config.js && node -e \"JSON.parse(require('node:fs').readFileSync('site/manifest.webmanifest','utf8'))\" && node --check package.mjs",
+    "check": "node --check site/sw.js && node --check site/app.js && node --check site/dashboard.js && node --check site/charts.js && node --check site/monitor.js && node --check site/reports.js && node --check site/format.js && node --check site/store.js && node --check site/store.supabase.js && node --check site/connection-settings.js && node --check site/transcript.js && node --check site/room-config.js && node --check scripts/supabase-metrics.mjs && node -e \"JSON.parse(require('node:fs').readFileSync('site/manifest.webmanifest','utf8'))\" && node --check package.mjs",
     "build": "node package.mjs /tmp/invia-office-site /tmp/invia-office-template",
     "serve": "python3 -m http.server 8000 --directory site",
     "icons": "python3 scripts/build-icons.py",

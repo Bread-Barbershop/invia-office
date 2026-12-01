@@ -1,4 +1,4 @@
-// INVIA 피클 오피스 Service Worker
+// INVIA 오피스 Service Worker
 //
 // 원칙
 //  · 앱 셸(HTML·JS·CSS·JSON·웹매니페스트)은 Network-First.
@@ -8,7 +8,7 @@
 //  · Supabase(supabase.co) 등 다른 출처 요청은 절대 캐시하지 않고 그대로 통과시킨다.
 //    현황·지시는 실시간 데이터라 캐시가 끼면 안 된다.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `invia-office-shell-${VERSION}`;
 
 // 오프라인일 때 첫 화면이 뜨도록 미리 받아 둘 최소 셸.

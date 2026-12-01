@@ -59,12 +59,14 @@ const templateFiles = [
   'scripts/build-icons.py',
   'scripts/room-poll.sh',
   'scripts/vercel-metrics.mjs',
+  'scripts/supabase-metrics.mjs',
   'supabase/migrations/0001_room_events.sql',
   'supabase/migrations/0002_agent_keys.sql',
   'supabase/migrations/0003_room_append.sql',
   'supabase/migrations/0004_issue_keys.sql',
   'supabase/migrations/0005_key_management.sql',
   'supabase/migrations/0006_private_read.sql',
+  'supabase/migrations/0007_db_stats.sql',
   '.github/workflows/pages.yml',
   'package.mjs',
   'package.json',
@@ -115,9 +117,9 @@ await writeFile(
   path.join(templateDir, 'site/manifest.webmanifest'),
   JSON.stringify(
     {
-      name: '우리 팀 피클 오피스',
-      short_name: '피클 오피스',
-      description: 'AI 피클(에이전트) 팀의 현황·지시·관제를 한 화면에서 보는 대시보드.',
+      name: '우리 팀 에이전트 오피스',
+      short_name: '에이전트 오피스',
+      description: 'AI 에이전트 팀의 현황 · 지시 · 관제를 한 화면에서 보는 오피스.',
       lang: 'ko',
       dir: 'ltr',
       start_url: './',
@@ -138,17 +140,18 @@ await writeFile(
 await writeFile(
   path.join(templateDir, 'site/room-config.js'),
   `// 공개 파일입니다. 비밀 키나 개인 정보를 넣지 마세요.
-// 팀 이름과 피클 목록을 바꾸면 화면이 그대로 바뀝니다.
+// 팀 이름과 에이전트 목록을 바꾸면 화면이 그대로 바뀝니다.
 export const roomConfig = {
-  name: '우리 팀 피클 대시보드',
-  tagline: 'AI 피클 팀의 현황·지시·관제를 한 화면에서',
+  name: '우리 팀 에이전트 오피스',
+  tagline: 'AI 에이전트 팀의 현황 · 지시 · 관제를 한 화면에서',
   hero: './assets/room.webp',
   agents: [
-    // { id: 'pickle', name: '피클', role: '총괄', owner: '', avatar: './assets/pickle.webp' },
+    // { id: 'agent1', name: '에이전트', role: '총괄', owner: '', avatar: './assets/pickle.webp' },
   ],
   metricSources: [
     { id: 'vercel', label: 'Vercel' },
     { id: 'github', label: 'GitHub' },
+    { id: 'supabase', label: 'Supabase' },
   ],
 };
 `

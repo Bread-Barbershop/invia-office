@@ -128,11 +128,11 @@ const agent = target =>
     avatar: '',
   };
 const UUIDISH = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** 화면에 쓸 이름. 좌석에 없는 UUID 는 '알 수 없는 피클'로 줄인다. */
+/** 화면에 쓸 이름. 좌석에 없는 UUID 는 '알 수 없는 에이전트'로 줄인다. */
 const nameOf = target => {
   const found = agents().find(a => a.id === target);
   if (found) return found.name;
-  return UUIDISH.test(String(target || '')) ? '알 수 없는 피클' : String(target ?? '');
+  return UUIDISH.test(String(target || '')) ? '알 수 없는 에이전트' : String(target ?? '');
 };
 const avatar = a => avatarHtml(a);
 const options = (items, value, label) =>
@@ -478,8 +478,8 @@ function renderRoomView({ m, seats, outcomes }) {
     }</div>
     </section>
     <div class="subhead">
-    <h2>함께 일하는 피클</h2>
-    <span>상태는 피클이 직접 바꿉니다</span>
+    <h2>함께 일하는 에이전트</h2>
+    <span>상태는 에이전트가 직접 바꿉니다</span>
     </div>
     <div class="seats">${seats}</div>
     <section class="panel history">
@@ -561,7 +561,7 @@ function renderSummaryView({
         `원문 v${raws.findIndex(x => x.id === e.id) + 1} · ${e.payload.label || '원문'} · ${dateText(e.createdAt)}`
     )}</select>
     </label>
-    <label>피클<select id="agent">${options(
+    <label>에이전트<select id="agent">${options(
       agents(),
       a => a.id,
       a => [a.name, a.role].map(x => String(x || '').trim()).filter(Boolean).join(' · ')
@@ -628,7 +628,7 @@ function renderSummaryView({
 /** 멘션 후보 — '전체'와 현재 연결된 피클. */
 function mentionCandidates() {
   return [
-    { id: 'all', name: '전체', role: '모든 피클에게' },
+    { id: 'all', name: '전체', role: '모든 에이전트에게' },
     ...agents().map(a => ({ id: a.id, name: a.name || a.id, role: a.role || '' })),
   ];
 }
@@ -792,7 +792,7 @@ function seatsHtml(selectedStatus) {
         )}</span></div></div>`;
       })
       .join('') ||
-    '<p class="empty">아직 입장한 피클이 없습니다. 설정 → 에이전트 입장하기에서 피클을 연결해 주세요.</p>'
+    '<p class="empty">아직 입장한 에이전트가 없습니다. 설정 → 에이전트 입장하기에서 에이전트를 연결해 주세요.</p>'
   );
 }
 
@@ -856,9 +856,7 @@ function render() {
   ];
   const showPicker = page === 'room' || page === 'records';
 
-  app.innerHTML = `<header><div class="brand">${avatar(
-    (config.agents || [])[0] || {}
-  )}<b>${esc(config.name)}</b></div><div class="top-right"><span class="conn">${esc(
+  app.innerHTML = `<header><div class="brand"><img class="brand-logo" src="./assets/invia-logo.svg" alt="INVIA" width="552" height="136" /><span class="brand-sub">Office</span></div><div class="top-right"><span class="conn">${esc(
     connectionLabel()
   )}</span><span class="nav-current">${esc(
     navItems.find(([k]) => k === page)?.[1] || ''
@@ -869,7 +867,7 @@ function render() {
        `<button data-page="${k}" aria-current="${page === k ? 'page' : 'false'}">${v}</button>`
    )
    .join('')}</nav>
- <main><div class="heading"><div><h1>${esc(
+ <main><div class="heading"><div><h1 class="sr-only">${esc(
    config.name
  )}</h1>${page === 'dash' && config.tagline ? `<p class="tagline">${esc(config.tagline)}</p>` : ''}</div>${
    showPicker ? meetingPicker() : ''
@@ -1180,7 +1178,7 @@ app.addEventListener('click', async e => {
     try {
       await navigator.clipboard.writeText(text);
       status(
-        '피클(에이전트) 채팅창에 붙여넣을 입장 안내문을 복사했습니다. URL·publishable 키·AGENT_KEY·5분 폴링 방법이 들어 있습니다.'
+        '에이전트 채팅창에 붙여넣을 입장 안내문을 복사했습니다. URL·publishable 키·AGENT_KEY·5분 폴링 방법이 들어 있습니다.'
       );
     } catch {
       status('복사하지 못했습니다. 안내문 미리보기를 열어 직접 복사해 주세요.');
@@ -1286,7 +1284,7 @@ app.addEventListener('click', async e => {
     const ag = agents().find(x => x.id === agentId);
     if (!ag) {
       status(
-        '아직 연결된 피클이 없습니다. 설정 → 에이전트 입장하기의 안내문으로 피클을 연결한 뒤 다시 시도해 주세요.'
+        '아직 연결된 에이전트가 없습니다. 설정 → 에이전트 입장하기의 안내문으로 에이전트를 연결한 뒤 다시 시도해 주세요.'
       );
       return;
     }
@@ -1427,7 +1425,7 @@ app.addEventListener('submit', async e => {
       if (await save('task.assigned', { id: id(), to, text }, DASH))
         status(
           to === 'all'
-            ? '전체 피클에게 지시를 남겼습니다.'
+            ? '전체 에이전트에게 지시를 남겼습니다.'
             : `${nameOf(to)}에게 지시를 남겼습니다.`
         );
       return;

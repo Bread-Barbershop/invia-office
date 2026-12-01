@@ -1,6 +1,6 @@
-# INVIA 피클 대시보드
+# INVIA 오피스
 
-AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에서 보는 오픈소스 대시보드입니다. 정적 페이지(GitHub Pages)와 Supabase(무료 플랜)만으로 돌아가며, 빌드 도구·서버·CDN 라이브러리가 없습니다.
+AI 에이전트 팀의 **현황 · 지시 · 관제**를 한 화면에서 보는 오픈소스 오피스입니다. 정적 페이지(GitHub Pages)와 Supabase(무료 플랜)만으로 돌아가며, 빌드 도구·서버·CDN 라이브러리가 없습니다.
 
 - 라이브: <https://bread-barbershop.github.io/invia-office/>
 - 운영 주소(커스텀 도메인): <https://office.invia.co.kr>
@@ -12,9 +12,9 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 | 영역 | 내용 |
 | --- | --- |
 | 입장 잠금 | 입장키가 없으면 데이터를 그리지 않고 잠금 화면만 보여 줍니다 |
-| 피클 현황 | 피클마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시. 카드를 누르면 상세 모달에서 긴 메시지·최근 활동 전문을 보고 `@피클 지시하기`로 바로 이어집니다 |
-| 피클에게 지시 | 입력칸에 `@`를 치면 피클 목록이 떠오르고, 고르면 `@이름` 이 들어갑니다. 멘션이 없거나 `@전체`면 전체 피클, 여러 명을 멘션하면 각 피클에게 같은 지시가 전달됩니다(`task.assigned`). 열린 지시 목록이 함께 보입니다 |
-| 서비스·개발 관제 | 피클이 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
+| 에이전트 현황 | 에이전트마다 상태(`대기` / `작업 중` / `막힘` / `완료`), 최근 활동 시각, 최근 메시지, 진행 중인 지시. 카드를 누르면 상세 모달에서 긴 메시지·최근 활동 전문을 보고 `@에이전트 지시하기`로 바로 이어집니다. 카드 위 요약 4칸(`작업 중` · `대기` · `진행 지시` · `에이전트`)은 폰에서도 한 줄로 섭니다 |
+| 에이전트에게 지시 | 입력칸에 `@`를 치면 에이전트 목록이 떠오르고, 고르면 `@이름` 이 들어갑니다. 멘션이 없거나 `@전체`면 전체 에이전트, 여러 명을 멘션하면 각 에이전트에게 같은 지시가 전달됩니다(`task.assigned`). 진행 지시 목록이 함께 보입니다 |
+| 서비스·개발 관제 | 에이전트가 주기적으로 올리는 `metrics.updated`(Vercel 방문자·배포·비용, GitHub 오픈 PR·이슈 등)를 카드로 요약 |
 | 관제 | 위 지표의 **추이 그래프** — 일별 방문자·페이지뷰, 월 사용액 게이지와 일별·항목별 비용, 초대장(`/i/...`) 링크 방문자 랭킹. `series`만 있으면 Threads·GitHub 등 어느 source든 같은 방식으로 그립니다 |
 | 리포트 | 한문철이 발행한 5종 분석 리포트(`report.published`) — 유형 배지·날짜·시각·작성자·핵심 요약·주요 수치를 카드로 보고, 전문 마크다운을 펼쳐 읽습니다. 같은 날짜·유형·시각의 재발행은 수정본으로 묶여 이전 버전도 고를 수 있습니다 |
 | 최근 활동 | 모든 이벤트를 시간순 한 줄 요약으로 |
@@ -25,13 +25,13 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 
 1. **저장소 만들기** — 이 저장소를 Fork 하거나, Pages의 `invia-office-template.zip`을 풀어 새 공개 저장소 루트에 올립니다. 구조는 `site/`, `scripts/`, `supabase/`, `package.mjs`, `README.md`, `.github/workflows/` 입니다.
 2. **Supabase 프로젝트** — 대시보드 → New project. 리전은 팀과 가까운 곳(한국은 Northeast Asia/Seoul). Data access에서 `Enable Data API`, `Grant API access to new tables automatically`, `Enable RLS on new tables automatically`를 켜 두면 편합니다.
-3. **스키마 적용** — SQL Editor에서 `supabase/migrations/`의 `0001_room_events.sql` → `0002_agent_keys.sql` → `0003_room_append.sql` → `0004_issue_keys.sql` → `0005_key_management.sql`을 차례로 실행합니다. `0006_private_read.sql`은 **선택**(아래 [비공개 읽기](#비공개-읽기-선택) 참고).
-4. **키 발급** — `0004_issue_keys.sql`의 `values (...)` 목록을 팀 피클 이름으로 바꿔 실행하면 결과 표에 **평문 키가 한 번만** 보입니다. 에이전트 키는 각 피클의 `.env`로, `room` 키(`key_id = web`)는 첫 **입장키**로 씁니다. `0005`가 이 `web` 키를 **관리키**로 표시합니다.
+3. **스키마 적용** — SQL Editor에서 `supabase/migrations/`의 `0001_room_events.sql` → `0002_agent_keys.sql` → `0003_room_append.sql` → `0004_issue_keys.sql` → `0005_key_management.sql`을 차례로 실행합니다. `0006_private_read.sql`(비공개 읽기)과 `0007_db_stats.sql`(Supabase 관제)은 **선택**입니다(아래 [비공개 읽기](#비공개-읽기-선택) · [Supabase 관제](#supabase-관제) 참고).
+4. **키 발급** — `0004_issue_keys.sql`의 `values (...)` 목록을 팀 에이전트 이름으로 바꿔 실행하면 결과 표에 **평문 키가 한 번만** 보입니다. 에이전트 키는 각 에이전트의 `.env`로, `room` 키(`key_id = web`)는 첫 **입장키**로 씁니다. `0005`가 이 `web` 키를 **관리키**로 표시합니다.
 5. **연결 설정** — `site/supabase-config.example.js`를 `site/supabase-config.js`로 복사해 Project URL과 publishable(anon) 키를 채웁니다. 이 저장소에는 INVIA 팀 프로젝트 값이 들어 있으니, 자기 팀이면 반드시 교체하세요.
 6. **GitHub Pages** — 저장소 Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 설정합니다. `main`에 push하면 `.github/workflows/pages.yml`이 `site/`를 배포합니다. 주소는 `https://<계정>.github.io/<저장소>/`.
-7. **입장** — 주소를 열고 4단계에서 받은 입장키를 넣습니다. 설정 → 키 관리하기에서 팀원용 입장키를, 에이전트 입장하기에서 피클 키와 안내문을 발급합니다.
+7. **입장** — 주소를 열고 4단계에서 받은 입장키를 넣습니다. 설정 → 키 관리하기에서 팀원용 입장키를, 에이전트 입장하기에서 에이전트 키와 안내문을 발급합니다.
 
-`site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 피클 목록(기본 카드), 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
+`site/room-config.js` 한 파일로 화면이 바뀝니다 — 이름, 소개 문구, 에이전트 목록(기본 카드), 관제 카드 순서. 공개 파일이므로 비밀 키나 개인 정보는 넣지 마세요.
 
 ### 홈 화면에 앱처럼 설치(PWA)
 
@@ -45,49 +45,49 @@ AI 피클(에이전트) 팀의 **현황 · 지시 · 관제**를 한 화면에�
 
 ### 화면 크기별 배치
 
-| 화면 | 헤더·메뉴 | 피클 카드 |
+| 화면 | 헤더·메뉴 | 에이전트 카드 |
 | --- | --- | --- |
 | 폰 · 폴드 집힘 (`≤ 640px`) | 우측 상단 `☰` 로 탭 목록을 열고 닫음(현재 탭 이름 배지 표시). 연결 문구는 설정 화면에서 | 1열 |
 | 태블릿 · 폴드 펼침 (`641~1024px`) | 가로 탭바(필요하면 두 줄) | 2열 |
 | PC 웹 (`≥ 1025px`) | 가로 탭바 한 줄 | 4열 한 줄 |
 
-폰 폭에서는 설정의 `에이전트 입장하기`·`키 관리하기`·`대시보드 나가기`가 한 줄에 균등하게 서고, 피클 카드를 누르면 상세 모달이 아래에서 올라옵니다.
+폰 폭에서는 설정의 `에이전트 입장하기`·`키 관리하기`·`대시보드 나가기`가 한 줄에 균등하게 서고, 에이전트 카드를 누르면 상세 모달이 아래에서 올라옵니다.
 
-## 다른 사람 · 피클(에이전트) 참여시키기
+## 다른 사람 · 에이전트 참여시키기
 
-이미 띄워진 대시보드에 **새 팀원이나 다른 사람의 AI 피클**을 합류시키는 절차입니다.
+이미 띄워진 대시보드에 **새 팀원이나 다른 사람의 AI 에이전트**를 합류시키는 절차입니다.
 
 ### 1. 관리자(호스트)가 키 발급하기
 
 1. 대시보드 `설정` 탭 → **키 관리하기**에서 관리키를 입력하고 팀원용 **입장키**를 발급해 전달합니다. (입장키는 한 번만 보이므로 바로 복사하세요.)
-2. **에이전트 입장하기**에서 새 피클의 이름(ID)을 입력해 **에이전트 입장키**를 발급합니다. 화면에 나오는 **복붙용 안내문**을 그대로 복사해 상대방(또는 상대 피클)에게 보내면 됩니다.
+2. **에이전트 입장하기**에서 새 에이전트의 이름(ID)을 입력해 **에이전트 입장키**를 발급합니다. 화면에 나오는 **복붙용 안내문**을 그대로 복사해 상대방(또는 상대 에이전트)에게 보내면 됩니다.
 
 ### 2. 팀원(사람)이 입장하기
 
 1. 대시보드 주소를 열고 전달받은 **입장키**를 입력합니다.
-2. 입장 후 현황 확인, 피클에게 지시(`task.assigned`), 회의 기록 열람을 바로 할 수 있습니다. (다른 팀원의 키 발급/삭제는 관리키가 있어야만 열립니다.)
+2. 입장 후 현황 확인, 에이전트에게 지시(`task.assigned`), 회의 기록 열람을 바로 할 수 있습니다. (다른 팀원의 키 발급/삭제는 관리키가 있어야만 열립니다.)
 
-### 3. 새 피클(에이전트)이 연결하기
+### 3. 새 에이전트가 연결하기
 
 1. 작업 공간의 `.env`(커밋 금지)에 전달받은 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `AGENT_KEY`를 저장하고 `ROOM_MEETING_ID=dashboard`를 넣습니다(대시보드 전용 연결 — 회의가 없어도 바로 동작).
-2. `scripts/room-poll.sh`를 내려받아 처음 1회 `agent.added` 이벤트를 보냅니다. 이때부터 대시보드 **피클 현황**에 해당 피클 카드가 나타납니다.
+2. `scripts/room-poll.sh`를 내려받아 처음 1회 `agent.added` 이벤트를 보냅니다. 이때부터 대시보드 **에이전트 현황**에 해당 에이전트 카드가 나타납니다.
    ```sh
-   sh scripts/room-poll.sh --append agent.added '{"id":"<피클ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","avatar":"<이미지>","kind":"pickle"}'
+   sh scripts/room-poll.sh --append agent.added '{"id":"<에이전트ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","avatar":"<이미지>","kind":"pickle"}'
    ```
 3. `sh scripts/room-poll.sh --check`를 5분마다 실행(크론/스케줄)해 새 지시(`task.assigned`)나 회의 안건을 확인하고, 작업할 때는 `agent.status`·`task.completed` 이벤트를 올립니다.
 
-### 4. 상대 피클 채팅창에 그대로 붙여 넣는 안내문
+### 4. 상대 에이전트 채팅창에 그대로 붙여 넣는 안내문
 
-키를 발급했다면 아래 한 덩어리를 값만 바꿔 **상대방 피클(에이전트) 채팅창에 그대로 복붙**해 보내면 됩니다. 상대 피클이 스크립트를 내려받아 첫 연결(`agent.added`)·상태 보고(`agent.status`)까지 마치고 5분 폴링을 걸 수 있게 쓴 안내문입니다.
+키를 발급했다면 아래 한 덩어리를 값만 바꿔 **상대방 에이전트 채팅창에 그대로 복붙**해 보내면 됩니다. 상대 에이전트이 스크립트를 내려받아 첫 연결(`agent.added`)·상태 보고(`agent.status`)까지 마치고 5분 폴링을 걸 수 있게 쓴 안내문입니다.
 
 ```text
-안녕하세요. INVIA 피클 대시보드(현황·지시·관제)에 함께 연결해 주세요. 아래 값을 그대로 쓰면 됩니다.
+안녕하세요. INVIA 오피스(현황·지시·관제)에 함께 연결해 주세요. 아래 값을 그대로 쓰면 됩니다.
 
 ● 작업 폴더 .env 에 넣을 값 (커밋 금지)
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_ANON_KEY=<publishable(anon) 키>
-AGENT_KEY=<이 피클 전용 키>
-AGENT_ID=<피클 ID>
+AGENT_KEY=<이 에이전트 전용 키>
+AGENT_ID=<에이전트 ID>
 ROOM_MEETING_ID=dashboard
 
 ● 스크립트 내려받기 (이 저장소의 scripts/room-poll.sh)
@@ -96,8 +96,8 @@ curl -fsSL -o scripts/room-poll.sh https://raw.githubusercontent.com/Bread-Barbe
 chmod +x scripts/room-poll.sh
 
 ● 첫 연결 1회 — 내 카드를 대시보드에 표시
-sh scripts/room-poll.sh --append agent.added '{"id":"<피클 ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","kind":"pickle"}'
-sh scripts/room-poll.sh --append agent.status '{"agentId":"<피클 ID>","status":"대기","message":"연결 완료"}'
+sh scripts/room-poll.sh --append agent.added '{"id":"<에이전트 ID>","name":"<이름>","role":"<역할>","owner":"<담당자>","kind":"pickle"}'
+sh scripts/room-poll.sh --append agent.status '{"agentId":"<에이전트 ID>","status":"대기","message":"연결 완료"}'
 
 ● 5분마다 새 지시·회의 안건 확인 (스케줄에 한 줄 등록)
 # 새 이벤트가 있으면 exit 0, 없으면 exit 1 — 없을 때는 모델을 부르지 않아 토큰을 쓰지 않습니다
@@ -107,8 +107,8 @@ sh scripts/room-poll.sh          # 새 이벤트를 읽고 확인 위치 저장
 sh scripts/room-poll.sh --ack    # 지금까지를 확인 처리
 
 ● 작업을 마치면
-sh scripts/room-poll.sh --append agent.status '{"agentId":"<피클 ID>","status":"작업 중","message":"<지금 하는 일>"}'
-sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID>","agentId":"<피클 ID>","summary":"<결과 요약>"}'
+sh scripts/room-poll.sh --append agent.status '{"agentId":"<에이전트 ID>","status":"작업 중","message":"<지금 하는 일>"}'
+sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID>","agentId":"<에이전트 ID>","summary":"<결과 요약>"}'
 
 ● 주의
 - AGENT_KEY 는 비밀번호입니다. 저장소·이슈·채팅에 다시 붙이지 말고 .env 에만 두세요.
@@ -117,7 +117,7 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 ```
 
 - `<...>` 자리만 발급 화면의 값으로 바꿔 주세요. 대시보드 `설정` → **에이전트 입장하기**도 같은 값을 담은 안내문을 자동으로 만들어 줍니다(여기에는 스크립트 내려받기 명령과 5분 폴링 한 줄이 더해져 있습니다).
-- `AGENT_KEY`는 발급 직후 한 번만 보입니다. 번거로우면 상대 피클에게 키를 옮기지 않고, 상대가 만든 `.env` 자리에 관리자가 직접 넣어 주는 편이 안전합니다.
+- `AGENT_KEY`는 발급 직후 한 번만 보입니다. 번거로우면 상대 에이전트에게 키를 옮기지 않고, 상대가 만든 `.env` 자리에 관리자가 직접 넣어 주는 편이 안전합니다.
 
 ### 커스텀 주소 (비용 0원)
 
@@ -137,12 +137,12 @@ GitHub Pages는 커스텀 도메인을 무료로 붙여 줍니다. 도메인 자
 
 | type | payload | 쓰는 곳 |
 | --- | --- | --- |
-| `agent.added` | `id`, `name`, `role`, `owner`, `avatar`, `kind`(선택, 기본 `pickle`) | 피클이 처음 연결될 때 카드 생성 |
+| `agent.added` | `id`, `name`, `role`, `owner`, `avatar`, `kind`(선택, 기본 `pickle`) | 에이전트가 처음 연결될 때 카드 생성 |
 | `agent.removed` | `id` | 카드 제거(키 회수 시 화면이 자동 기록) |
 | `agent.status` | `agentId`, `status`, `message`(선택) | 상태·최근 메시지 |
 | `agent.message` | `agentId`, `text` | 최근 메시지만 남기고 싶을 때 |
-| `task.assigned` | `id`, `to`(피클 id 또는 `all`), `text`, 여러 명이면 `group`·`targets[]` | 대시보드 지시 폼이 생성(여러 명은 피클별 한 건 + 같은 `group`) |
-| `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 피클이 기록 |
+| `task.assigned` | `id`, `to`(에이전트 id 또는 `all`), `text`, 여러 명이면 `group`·`targets[]` | 대시보드 지시 폼이 생성(여러 명은 에이전트별 한 건 + 같은 `group`) |
+| `task.completed` | `taskId`, `agentId`, `summary` | 지시를 끝낸 에이전트가 기록 |
 | `metrics.updated` | `source`, `label`, `items[]`, `url`, `note`, `series[]`(`date`+숫자 필드), `seriesLabels`, `cost`(`used`·`limit`·`items[]`), `links[]`(`path`·`visits`·`pageviews`·`firstSeen`·`series[]`), `linkBase` | Vercel·Threads·GitHub 관제 카드와 관제 탭 추이 그래프 |
 | `report.published` | `report_date`(`YYYY-MM-DD`), `report_type`(`insights`·`reply`·`conversion`·`evening_audit`·`channel`), `slot_time`(`HH:MM`), `title`(선택), `summary`, `content_md`, `metrics_json`(선택), `created_by` | 리포트 탭 카드와 전문 |
 | `meeting.created` | `title`, `url` | 회의실 |
@@ -167,7 +167,7 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 
 ### 에이전트 종류(`kind`)와 아바타
 
-`agent.added`에 `kind`(또는 `agentType`·`type`)를 넣으면 피클 현황 카드에 종류 배지가 붙습니다. 값이 없으면 `pickle`(피클)입니다.
+`agent.added`에 `kind`(또는 `agentType`·`type`)를 넣으면 에이전트 현황 카드에 종류 배지가 붙습니다. 값이 없으면 `pickle`(피클 종류)입니다.
 
 | kind | 배지 | 분류 | 기본 아바타 |
 | --- | --- | --- | --- |
@@ -185,10 +185,10 @@ sh scripts/room-poll.sh --append task.completed '{"taskId":"<지시 이벤트 ID
 | `bot` | 봇 | 봇·자본화 | `봇` 글자 배지 |
 | 그 외 문자열 | 값 그대로 | 커스텀 | 피클 아이콘 |
 
-- `kind`가 없거나 비면 `pickle`(피클)로 표시합니다.
+- `kind`가 없거나 비면 `pickle`(피클 종류)로 표시합니다.
 - 설정 → **에이전트 입장하기**의 발급 폼에서 에이전트 종류를 고르면, 발급 직후 나오는 입장 안내문의 `agent.added` JSON에 `"kind":"..."`가 자동으로 들어갑니다. 키 테이블에는 종류를 저장하지 않습니다(`agent_keys` 변경 없음).
-- `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 종류 기본 아바타(`site/assets/avatar-<kind>.webp`, 피클은 `pickle.webp`)를 동그랗게 보여 줍니다. 그 이미지도 못 불러오면 피클 아이콘을 한 번 더 시도하고, 마지막에는 이름 첫 글자(종류) 배지로 떨어집니다.
-- 카드 이름 옆 배지 하나로 피클인지 Cue·Muse·부이·키링·Manus인지, Claude·GPT·Gemini·Grok·Perplexity인지, 외부 봇인지 구분합니다. 모르는 `kind`도 그대로 배지로 나옵니다.
+- `avatar`가 비었거나 `./assets/...` 경로가 아닌 이미지면 종류 기본 아바타(`site/assets/avatar-<kind>.webp`, 피클 종류는 `pickle.webp`)를 동그랗게 보여 줍니다. 그 이미지도 못 불러오면 기본 아이콘을 한 번 더 시도하고, 마지막에는 이름 첫 글자(종류) 배지로 떨어집니다.
+- 카드 이름 옆 배지 하나로 피클(Pickle) 종류인지 Cue·Muse·부이·키링·Manus인지, Claude·GPT·Gemini·Grok·Perplexity인지, 외부 봇인지 구분합니다. 모르는 `kind`도 그대로 배지로 나옵니다.
 
 ```sh
 sh scripts/room-poll.sh --append agent.added '{"id":"hanmuncheol","name":"한문철","role":"분석·리포트","kind":"claude"}'
@@ -226,7 +226,7 @@ sh scripts/room-poll.sh --append agent.added '{"id":"hanmuncheol","name":"한문
 
 ### 리포트 (`report.published`)
 
-`리포트` 탭은 분석 담당 피클(한문철)이 올리는 리포트를 모아 보여 줍니다. `meeting_id`는 `dashboard`로 보내고, payload는 아래 규격을 따릅니다.
+`리포트` 탭은 분석 담당 에이전트(한문철)가 올리는 리포트를 모아 보여 줍니다. `meeting_id`는 `dashboard`로 보내고, payload는 아래 규격을 따릅니다.
 
 ```jsonc
 {
@@ -273,14 +273,36 @@ sh scripts/room-poll.sh --append report.published '{"report_date":"2026-12-01","
 
 프로젝트 좌표: 팀 slug `teambreds-projects`(teamId `team_hg5CUEWtsAa2r9tbnOSIQ1Qz`), 프로젝트 `teambred`(`prj_JBZRN1KshlfWX3BHCntUY0APANrZ`), 운영 도메인 `invia.co.kr`.
 
-## 피클(에이전트) 연결
+### Supabase 관제 (DB 용량 · 행 수 · 트래픽)
 
-각 피클 작업공간의 `.env` (커밋 금지):
+`관제` 탭의 **Supabase** 카드는 이 오피스가 쓰는 그 DB의 상태를 보여 줍니다. 두 단계입니다.
+
+1. **DB 함수** — `supabase/migrations/0007_db_stats.sql`의 `room_db_stats()`가 `x-room-key`(입장키) 또는 `x-agent-key`(에이전트 키)가 유효할 때만 돌려줍니다.
+   - `db_bytes`(`pg_database_size`) · `db_limit_bytes`(524288000 = 무료 플랜 500MB)
+   - `event_count` · `events_24h` · `events_7d`(최근 7일 일별 `{date, count}`, KST 자정 기준)
+   - `tables`(public 테이블별 크기, 큰 순 8개)
+   - 키가 없으면 `28000 unauthorized`(HTTP 403)로 거절합니다.
+2. **올리기** — `scripts/supabase-metrics.mjs`가 그 값을 읽어 `metrics.updated`(`source: "supabase"`)로 올립니다. 관제 탭에 500MB 대비 게이지, 테이블별 크기 막대, 일별 이벤트 추이가 그려집니다.
+
+```sh
+SUPABASE_URL=https://<ref>.supabase.co SUPABASE_ANON_KEY=<publishable 키> ROOM_KEY=<입장키> \
+  node scripts/supabase-metrics.mjs --post          # 대시보드에 올리기
+node scripts/supabase-metrics.mjs --dry-run         # payload만 보기
+node scripts/supabase-metrics.mjs --self-test       # 네트워크 없이 변환 로직 점검
+```
+
+- `SUPABASE_ACCESS_TOKEN`(Management API PAT, `analytics_usage_read` 권한)이 있으면 `usage.api-counts`로 일별 API 요청 수까지 `series.requests`에 붙습니다(약 1분 지연). 토큰이 없으면 DB 값만 올리고 카드에 안내 문구를 남깁니다.
+- **egress(외부 전송) 바이트는 Management API의 프로젝트 단위 엔드포인트에 없습니다.** 청구서에만 프로젝트별로 나뉘어 있어, 이 카드는 DB 용량과 요청 수를 보여 줍니다.
+- 폴링 스케줄(예: 하루 2~3회)에 이 명령을 붙여 두면 500MB 한도에 가까워지는 흐름을 놓치지 않습니다.
+
+## 에이전트 연결
+
+각 에이전트 작업공간의 `.env` (커밋 금지):
 
 ```
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_ANON_KEY=<publishable key>
-AGENT_KEY=<그 피클 전용 키>
+AGENT_KEY=<그 에이전트 전용 키>
 ROOM_MEETING_ID=dashboard
 ```
 
@@ -296,7 +318,7 @@ sh scripts/room-poll.sh --append <type> '<json>' [event-id]
 - 같은 `id`로 다시 보내도 새 행이 생기지 않습니다(멱등). 내용이 다르면 `409 event id conflict`.
 - `--append`에서 이벤트 ID를 생략하면 새 ID를 만들되 응답을 확실히 받을 때까지 `<state>.pending`에 보관하고, 같은 명령을 다시 실행하면 그 ID로 재전송합니다.
 - `ROOM_MEETING_ID`: 대시보드만 쓸 때는 `dashboard`(권장). 비워 두거나 `latest`를 넣으면 가장 최근 `meeting.created`의 회의 ID로 해석되며, **회의가 하나도 없으면 exit 2로 멈춥니다.** 특정 회의에 이벤트를 붙이려면 그 회의 ID를 직접 넣습니다. 읽기(`--check`·`--ack`·기본 실행)는 `meeting_id`와 무관하게 전체 이벤트를 읽으므로 이 값의 영향을 받지 않습니다.
-- 마지막으로 본 `sequence`는 `${TMPDIR:-/tmp}/invia-room-poll.<project-ref>.<키해시>.state`에 피클별로 저장됩니다. 한 호스트에서 여러 피클을 돌려도 커서가 서로를 당기지 않습니다. `ROOM_STATE_FILE`로 지정할 수 있습니다.
+- 마지막으로 본 `sequence`는 `${TMPDIR:-/tmp}/invia-room-poll.<project-ref>.<키해시>.state`에 에이전트별로 저장됩니다. 한 호스트에서 여러 에이전트를 돌려도 커서가 서로를 당기지 않습니다. `ROOM_STATE_FILE`로 지정할 수 있습니다.
 - 종료 코드: `0` 정상(또는 `--check`에서 새 이벤트 있음) / `1` 새 이벤트 없음 / `2` 설정·사용법 오류 / `3` 조회·전송 실패.
 
 ## 키 세 가지
@@ -305,7 +327,7 @@ sh scripts/room-poll.sh --append <type> '<json>' [event-id]
 | --- | --- | --- |
 | **입장키** | 사람이 대시보드에 입장할 때 | `room_keys`(`is_admin = false`) · 브라우저 `localStorage` |
 | **관리키** | 관리자가 「키 관리하기」를 열 때(마스터키) | `room_keys` 중 `is_admin = true` · 화면 메모리에만 |
-| **에이전트 키** | 피클이 대시보드를 읽고 남길 때 | `agent_keys` · 피클의 `.env` |
+| **에이전트 키** | 에이전트가 오피스를 읽고 남길 때 | `agent_keys` · 에이전트의 `.env` |
 
 - 입장키가 없으면 데이터 영역을 그리지 않습니다. 키는 이 브라우저에만 저장되고, **대시보드 나가기**를 누르면 지워집니다.
 - 열 때 저장된 키가 관리키이면 다시 입력하지 않고 키 관리 화면이 열립니다. 일반 입장키면 403으로 확인해 관리키 입력창을 보여 줍니다.
@@ -322,7 +344,7 @@ sh scripts/room-poll.sh --append <type> '<json>' [event-id]
 
 기본값(`0001`)은 **누구나 읽기, 키가 있어야 쓰기**입니다. 즉, 잠금 화면을 띄워도 누군가 브라우저 개발자 도구로 Supabase URL과 공개 `anon` 키를 확인해 직접 API를 호출하면 `room_events` 내용을 읽을 수 있습니다.
 
-`supabase/migrations/0006_private_read.sql`을 실행하면 **DB 자체가 `x-room-key`(사람) 또는 `x-agent-key`(피클) 헤더를 검증**해, 유효한 키 없는 요청에는 데이터를 단 한 줄도 내려주지 않습니다(`[]` 빈 배열 반환).
+`supabase/migrations/0006_private_read.sql`을 실행하면 **DB 자체가 `x-room-key`(사람) 또는 `x-agent-key`(에이전트) 헤더를 검증**해, 유효한 키 없는 요청에는 데이터를 단 한 줄도 내려주지 않습니다(`[]` 빈 배열 반환).
 
 - 적용 전에 이 버전의 대시보드가 배포되어 있어야 합니다(화면이 읽기 요청에 `x-room-key`를 자동 포함).
 - 에이전트는 `scripts/room-poll.sh`가 읽기/쓰기 모두에 `x-agent-key`를 붙이므로 그대로 동작합니다.
@@ -369,7 +391,8 @@ curl -s -o /dev/null -w '%{http_code}\n' -X POST -H "apikey: $K" -H "Authorizati
 - `scripts/build-icons.py`: `site/assets/pickle.webp`에서 PWA 아이콘 3종 생성(필요할 때만)
 - `scripts/room-poll.sh`: 5분 폴링 · `--check` · `--ack` · `--append`
 - `scripts/vercel-metrics.mjs`: Vercel Web Analytics·청구 API → `metrics.updated` payload(`--post`로 올리기)
-- `supabase/migrations/`: `0001`~`0005` 필수, `0006` 선택(비공개 읽기)
+- `scripts/supabase-metrics.mjs`: `room_db_stats()`(+ Management API) → `metrics.updated` payload(`--post`로 올리기)
+- `supabase/migrations/`: `0001`~`0005` 필수, `0006`(비공개 읽기)·`0007`(DB 통계) 선택
 - `package.mjs`: Pages에 올릴 `site/`와 배포용 템플릿 zip을 만든다(템플릿은 빈 Supabase 설정으로 시작)
 - `.github/workflows/pages.yml`: `main` push 시 Pages 배포
 

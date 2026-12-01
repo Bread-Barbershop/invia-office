@@ -33,7 +33,7 @@ const agentKindOptionHtml = selected =>
 
 const kindLabelOf = id => {
   const found = AGENT_KINDS.find(k => k.id === id);
-  return found ? found.label : String(id || '피클');
+  return found ? found.label : String(id || '에이전트');
 };
 const esc = (x = '') =>
   String(x).replace(
@@ -45,7 +45,7 @@ const MODES = {
   supabase: {
     label: 'Supabase 연결됨',
     detail:
-      '이 팀의 기록이 Supabase에 저장됩니다. 새로고침하거나 다른 기기에서 열어도 이어지고, 피클도 같은 기록을 읽습니다.',
+      '이 팀의 기록이 Supabase에 저장됩니다. 새로고침하거나 다른 기기에서 열어도 이어지고, 에이전트도 같은 기록을 읽습니다.',
   },
   error: {
     label: 'Supabase 연결 오류',
@@ -93,7 +93,7 @@ export function agentGuideText({
   const url = endpoint.url || '<Supabase Project URL>';
   const publishable = endpoint.key || '<publishable(anon) 키>';
   const lines = [
-    `${name}, INVIA 피클 대시보드에 피클(에이전트)로 입장해 주세요.`,
+    `${name}, INVIA 오피스에 에이전트로 입장해 주세요.`,
     '',
     '● 에이전트 키 (이 메시지에서 한 번만 보입니다 · 비밀번호처럼 다루세요)',
     `AGENT_KEY=${secretLine}`,
@@ -233,14 +233,14 @@ function issuedBox(ui) {
       <button type="button" data-action="copy-issued">키만 복사</button>
       ${
         issued.kind === 'agent'
-          ? '<button type="button" class="primary" data-action="copy-issued-guide">피클에게 보낼 입장 안내문 복사</button>'
+          ? '<button type="button" class="primary" data-action="copy-issued-guide">에이전트에게 보낼 입장 안내문 복사</button>'
           : ''
       }
       <button type="button" data-action="dismiss-issued">확인했습니다</button>
     </div>
     ${
       issued.kind === 'agent'
-        ? `<details class="guide-preview"><summary>피클 채팅창에 붙여넣을 안내문 미리보기</summary><pre>${esc(
+        ? `<details class="guide-preview"><summary>에이전트 채팅창에 붙여넣을 안내문 미리보기</summary><pre>${esc(
             guide
           )}</pre><p class="key-state">이 안내문에는 현재 Supabase URL·publishable 키·발급된 AGENT_KEY·room-poll.sh 5분 폴링 방법이 들어 있습니다. 키가 들어 있으니 신뢰하는 곳에만 보내세요.</p></details>`
         : '<p class="key-state">이 키를 팀원에게 전달하면 그 사람이 대시보드에 입장해 기록을 남길 수 있습니다. 창을 닫으면 다시 볼 수 없습니다.</p>'
@@ -273,10 +273,10 @@ function agentPanel(ui) {
   const keys = ui.keys || [];
   return `<section class="entry-panel agent-entry" aria-labelledby="agent-entry-title">
     <div class="panel-head">
-      <h4 id="agent-entry-title">에이전트 입장 <small>피클(에이전트)을 대시보드에 연결하는 화면</small></h4>
+      <h4 id="agent-entry-title">에이전트 입장 <small>에이전트를 오피스에 연결하는 화면</small></h4>
       <button type="button" data-action="close-agent">닫기</button>
     </div>
-    <p class="key-state">사람이 웹에서 로그인하는 곳이 아닙니다. <strong>에이전트 키</strong>를 발급하고, 피클 채팅창에 그대로 붙여넣으면 연결되는 <strong>입장 안내문</strong>을 복사해 주는 곳입니다.</p>
+    <p class="key-state">사람이 웹에서 로그인하는 곳이 아닙니다. <strong>에이전트 키</strong>를 발급하고, 에이전트 채팅창에 그대로 붙여넣으면 연결되는 <strong>입장 안내문</strong>을 복사해 주는 곳입니다.</p>
     ${masterGate(ui, 'agent')}
     ${masterConfirmed(ui, 'agent')}
     ${
@@ -290,7 +290,7 @@ function agentPanel(ui) {
     <form id="issue-agent-form" class="key-form">
       <h5>새 에이전트 키 발급</h5>
       <label>에이전트 ID <small>영문 소문자·숫자·- _ . (예: pickle, muse)</small><input name="id" maxlength="64" pattern="[a-z0-9][a-z0-9._\\\\-]{0,63}" required placeholder="예: pickle" /></label>
-      <label>표시 이름 <small>비워 두면 ID와 같습니다</small><input name="label" maxlength="80" placeholder="예: 피클(총괄)" /></label>
+      <label>표시 이름 <small>비워 두면 ID와 같습니다</small><input name="label" maxlength="80" placeholder="예: 에이전트(총괄)" /></label>
       <label>에이전트 종류 <small>카드 이름 옆 배지와 기본 아이콘을 정합니다</small><select name="agentKind">${agentKindOptionHtml(
         ui.agentKindChoice || 'pickle'
       )}</select></label>
@@ -332,7 +332,7 @@ function managePanel(ui) {
               : ''
           }
     ${issuedBox(ui)}
-    <h5>에이전트 키 <small>피클 등 에이전트가 room-poll.sh 로 쓰는 키</small></h5>
+    <h5>에이전트 키 <small>에이전트가 room-poll.sh 로 쓰는 키</small></h5>
     ${keyTable(agentKeys, 'agent', { busy: ui.busy })}
     <h5>입장키 <small>사람이 대시보드에 입장할 때 쓰는 키 · 「관리」 표시가 관리키</small></h5>
     ${keyTable(roomKeys, 'room', { busy: ui.busy })}
@@ -371,7 +371,7 @@ export function renderConnectionSettings(state = {}, ui = {}) {
       <button type="button" data-action="${manageOpen ? 'close-manage' : 'open-manage'}" aria-expanded="${manageOpen}">키 관리하기</button>
       <button type="button" class="danger" data-action="leave-room">대시보드 나가기</button>
     </div>
-    <p class="key-state">에이전트 입장하기 — 피클이 쓸 에이전트 키를 발급하고, 채팅창에 붙여넣을 입장 안내문을 복사합니다. 키 관리하기 — 관리키로 들어가 키를 추가·회수합니다. 대시보드 나가기 — 이 브라우저의 입장키를 지웁니다.</p>
+    <p class="key-state">에이전트 입장하기 — 에이전트가 쓸 키를 발급하고, 채팅창에 붙여넣을 입장 안내문을 복사합니다. 키 관리하기 — 관리키로 들어가 키를 추가·회수합니다. 대시보드 나가기 — 이 브라우저의 입장키를 지웁니다.</p>
     ${agentPanel({ ...ui, agentOpen })}
     ${managePanel({ ...ui, manageOpen })}`;
   return `<section aria-labelledby="connection-settings-title" class="connection">
